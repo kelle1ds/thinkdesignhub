@@ -1,0 +1,15 @@
+# One address only: www would keep separate sign-ins and saved projects.
+RewriteEngine On
+RewriteCond %{HTTP_HOST} ^www\.thinkdesignhub\.com$ [NC]
+RewriteRule ^ https://thinkdesignhub.com%{REQUEST_URI} [R=301,L]
+
+# Ask for a fresh copy each time, so an app update never mixes old and new files.
+<IfModule mod_expires.c>
+ExpiresActive Off
+</IfModule>
+<IfModule mod_headers.c>
+<FilesMatch "\.(html|js|css|webmanifest)$">
+Header set Cache-Control "no-cache"
+Header unset Expires
+</FilesMatch>
+</IfModule>
