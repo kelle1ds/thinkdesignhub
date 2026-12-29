@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Design Challenge Studio</title>
+<meta name="claude:search" content="A guided workspace that walks an engineering design team through six design thinking phases: empathize, define, ideate, prototype, test and implement. Teams record interviews, needs, requirements, ideas, a Pugh matrix, prototypes, tests and risks, then see how they connect and copy out a report. Colourful sticky notes on a cobalt wall. Also known as a capstone or senior design project tool.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#14151d" media="(prefers-color-scheme:dark)">
+<meta name="format-detection" content="telephone=no"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Design Studio">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Patrick+Hand&display=swap">
+<style>
+/* Older Safari has no light-dark(), so it gets plain values first. */
+:root{--bg:#fff;--ink:#14151c;--soft:#53556a;--line:#d3d5e2;--panel:#f3f3f8;--wall:#2c46d6;--link:#2239b8;--pink:#c4125c;--ok:#0b6b4b;--note:#14151c}
+@media(prefers-color-scheme:dark){:root{--bg:#14151d;--ink:#f1f1f6;--soft:#b4b6c8;--line:#3a3c4d;--panel:#1f212c;--wall:#22338f;--link:#a9b7ff;--pink:#ff8ab8;--ok:#7fe0b8;--note:#14151c}}
+@supports(color:light-dark(red,red)){:root{color-scheme:light dark;--bg:light-dark(#fff,#14151d);--ink:light-dark(#14151c,#f1f1f6);--soft:light-dark(#53556a,#b4b6c8);--line:light-dark(#d3d5e2,#3a3c4d);--panel:light-dark(#f3f3f8,#1f212c);--wall:light-dark(#2c46d6,#22338f);--link:light-dark(#2239b8,#a9b7ff);--pink:light-dark(#c4125c,#ff8ab8);--ok:light-dark(#0b6b4b,#7fe0b8);--note:#14151c}}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-tap-highlight-color:#0000}
+a,button,summary,label,select{touch-action:manipulation}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;font-weight:800;letter-spacing:-.02em;text-wrap:balance;overflow-wrap:anywhere}
+h2{font-size:26px;line-height:1.15;font-weight:800;letter-spacing:-.01em}
+h3{font-size:18px;line-height:1.3;font-weight:800}
+p{max-width:68ch;overflow-wrap:anywhere}
+a{color:var(--link)}
+.wrap{max-width:1240px;margin:auto;padding-left:max(3vw,16px,env(safe-area-inset-left));padding-right:max(3vw,16px,env(safe-area-inset-right))}
+button,select,input,textarea{font:inherit;color:inherit}
+button,.btn{min-height:44px;padding:8px 16px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-weight:600;cursor:pointer}
+@media(hover:hover){button:hover{border-color:var(--ink)}}
+button.go{background:var(--wall);border-color:var(--wall);color:#fff}
+@media(hover:hover){button.go:hover{filter:brightness(1.12)}}
+button.text{border-color:transparent;background:none;padding-inline:8px;color:var(--link)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+main:focus{outline:none}
+input:not([type=checkbox]),select,textarea{width:100%;min-height:44px;padding:9px 11px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg)}
+textarea{min-height:88px;resize:vertical}
+select{-webkit-appearance:none;appearance:none;padding-right:32px;text-overflow:ellipsis;background-image:linear-gradient(45deg,#0000 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,#0000 50%);background-size:6px 6px;background-position:right 17px center,right 11px center;background-repeat:no-repeat}
+input[type=date]{-webkit-appearance:none;appearance:none}input::-webkit-date-and-time-value{text-align:left}
+small,.soft{color:var(--soft);font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.push{margin-left:auto}
+.scroll{overflow-x:auto;overscroll-behavior-x:contain}
+
+header{display:contents}
+header .bar{width:100%;padding-block:8px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+#projects{font-weight:800;text-align:left;max-width:100%}
+header label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--soft)}
+header select{font-size:16px;width:auto;max-width:150px;color:var(--ink)}
+nav{border-block:1.5px solid var(--line);background:var(--bg)}
+@media(min-height:500px){nav{position:sticky;top:0;z-index:4}}
+nav .wrap::-webkit-scrollbar{display:none}
+nav .wrap{display:flex;gap:2px;scrollbar-width:none}
+nav a{flex:none;padding:12px 11px;color:var(--ink);text-decoration:none;font-weight:600;border-bottom:4px solid transparent}
+@media(hover:hover){nav a:hover{background:var(--panel)}}
+nav a[aria-current]{border-color:var(--pink)}
+#warn,#room{background:#ffe14d;color:var(--note);padding-block:10px}#room a{color:inherit;font-weight:600}
+
+.hero{background:var(--wall);color:#fff;padding-block:clamp(26px,4vw,48px)}
+.hero p{margin-top:12px;font-size:17px}
+.hero small{color:#fff}.brand{display:block;margin-bottom:8px;font-weight:600}
+.hero .btnrow{margin-top:18px}
+.next{background:#fff;color:var(--note);border-color:#fff}
+.wall{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px;margin-top:30px}
+.phase{display:flex;flex-direction:column;gap:8px;padding:16px 14px;min-height:196px;background:var(--c);color:var(--note);text-decoration:none;box-shadow:3px 6px 0 #0003;rotate:var(--r);transition:translate .15s}
+@media(hover:hover){.phase:hover{translate:0 -5px}}
+.phase b{font-size:21px;line-height:1.1;font-weight:800}
+.phase span{font:18px/1.2 'Patrick Hand',cursive}
+.phase i{margin-top:auto;font-style:normal;font-size:14px;font-weight:600}
+.dots{display:flex;gap:4px;margin-bottom:5px}
+.dots u{flex:1;height:8px;border:1.5px solid var(--note)}
+.dots u.on{background:var(--note)}
+.arcs{position:relative;height:74px;margin-top:12px}
+.arcs svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.arcs em{position:absolute;top:-4px;margin-left:-7px;border:7px solid transparent;border-top:0;border-bottom:11px solid #fff}
+.arcs span{position:absolute;bottom:0;translate:-50% 0;background:var(--wall);padding-inline:10px;font:18px/1.2 'Patrick Hand',cursive;white-space:nowrap}
+@media(min-width:960px) and (max-width:1180px){.phase{padding-inline:11px}.phase b{font-size:18px}}
+@media(max-width:959px){.wall{grid-template-columns:repeat(4,minmax(0,1fr))}.arcs{display:none}}
+@media(max-width:560px){.wall{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.phase{min-height:176px;padding:13px 12px}.phase.ch{grid-column:1/-1;min-height:0}}
+.long{white-space:pre-wrap;overflow-wrap:anywhere;max-width:85ch}.info{margin-bottom:14px}.info details{margin:0;padding:0}.brief{white-space:pre-wrap;font-size:17px;max-width:80ch;margin-top:8px}
+
+section{padding-block:clamp(26px,4vw,44px)}
+.refs{padding:0;list-style:none;display:grid;gap:12px;margin-top:14px}.refs li{max-width:80ch;font-size:15px;overflow-wrap:anywhere}.refs b{display:block}
+.steps a{padding-block:10px}
+main>section:last-child{padding-bottom:calc(clamp(26px,4vw,44px) + env(safe-area-inset-bottom))}
+section+section{border-top:1.5px solid var(--line)}
+.head{background:var(--c);color:var(--note);padding-block:clamp(24px,3.5vw,42px)}
+.head .wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;align-items:end}
+.head p{margin-top:10px;font-size:17px}
+.checks{list-style:none;padding:0;display:grid;gap:4px}
+.checks li{display:flex;gap:10px;align-items:start}
+.checks svg{flex:none;width:20px;height:20px;margin-top:2px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tool{display:flex;flex-wrap:wrap;gap:14px;align-items:start;margin-bottom:18px}
+.tool>div{flex:1 1 380px}.tool p{margin-top:6px}
+details{margin-bottom:20px;background:var(--panel);border-radius:8px;padding:0 16px}
+summary{padding:11px 0;font-weight:600;cursor:pointer}
+details ol,details ul{padding:0 0 14px 20px;max-width:72ch}
+.empty{padding:34px 20px;border:2px dashed var(--line);border-radius:8px;text-align:center}
+.empty p{margin:6px auto 14px}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr));gap:14px}
+.card{background:var(--panel);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:9px}
+.card h3{overflow-wrap:anywhere}
+.card dl{display:grid;gap:7px}
+.card dt{font-size:14px;color:var(--soft)}
+.card dd,.foot{overflow-wrap:anywhere}
+.foot{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:auto;font-size:14px;color:var(--soft)}
+.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.board>div{background:var(--panel);border-radius:8px;padding:14px}
+.board>div>button{width:100%;margin-top:12px}
+@media(max-width:860px){.board{grid-template-columns:repeat(2,minmax(0,1fr))}.head .wrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.board{grid-template-columns:minmax(0,1fr)}}
+.notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:16px}
+.board .notes{grid-template-columns:minmax(0,1fr);gap:10px;margin-top:10px}
+.note{background:var(--c);color:var(--note);padding:12px 13px 6px;display:flex;flex-direction:column;box-shadow:2px 4px 0 #0002}
+.note p{font:20px/1.22 'Patrick Hand',cursive}
+.note small,.note .foot{color:#33343f}
+.note button{background:none;border-color:transparent;color:var(--note);padding-inline:7px}
+@media(hover:hover){.note button:hover{border-color:var(--note)}}
+.rq{border-top:1px solid var(--line);padding-top:18px;margin-top:18px}.rq .tool{margin-bottom:14px}.rq h3{margin:4px 0}
+.note .pics{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:6px;margin-top:8px}.note .pics button{padding:0;background:#fff;height:88px;overflow:hidden;border:1px solid #0003}.note .pics button:only-child{height:170px}.pics img{width:100%;height:100%;object-fit:contain;display:block}.pics span{font-size:13px;padding:4px}.big{display:block;max-width:100%;max-height:65dvh;margin:auto;background:#fff;border:1px solid var(--line)}
+.note button[aria-pressed=true]{background:var(--note);color:#fff}
+.tag{display:inline-block;align-self:start;justify-self:start;padding:1px 9px;border-radius:5px;border:1.5px solid currentColor;font-size:14px;font-weight:600}
+.met{color:var(--ok)}.miss{color:var(--pink)}
+.prompt{background:#ffe14d;color:var(--note);padding:14px 16px;margin-bottom:20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.prompt p{flex:1 1 280px;font:21px/1.25 'Patrick Hand',cursive}
+.prompt button{background:#fff;color:var(--note);border-color:var(--note)}
+table{border-collapse:collapse;width:100%}
+th,td{padding:9px 10px;text-align:left;vertical-align:top;border-bottom:1.5px solid var(--line)}
+.pugh{min-width:640px}
+.pugh th:first-child{position:sticky;left:0;background:var(--bg);width:30%}
+.pugh select{min-width:104px}
+.pugh tfoot td{font-size:26px;font-weight:800}
+.rules{width:100%;min-width:0;table-layout:fixed;overflow-wrap:break-word}.rules th:first-child{width:28%}.rules th:last-child{width:32%}@media(max-width:600px){.rules thead{display:none}.rules tr,.rules th,.rules td,.rules tbody,.rules{display:block;width:auto!important}.rules th,.rules td{border:0;padding:3px 0}.rules tr{border-bottom:1px solid var(--line);padding:10px 0}.rules td::before{content:attr(data-l)}}.ask{padding-left:20px;margin:0;display:grid;gap:8px}.places{padding-left:20px;margin:0;display:grid;gap:8px;max-width:80ch}.hero small a{color:inherit}.n2r{min-width:820px}.n2r th[rowspan]{width:32%;font-weight:600}.n2r tbody{border-bottom:3px solid var(--line)}
+.trace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1.5fr);gap:22px;padding-block:24px;border-top:1.5px solid var(--line)}
+.trace>div{display:grid;gap:10px;align-content:start}
+.trace h3{font-size:14px;color:var(--soft);font-weight:600}
+.trace .need{font-size:19px;line-height:1.35;font-weight:600}
+.req{background:var(--panel);border-radius:8px;padding:12px 14px;display:grid;gap:4px}
+@media(max-width:760px){.trace{grid-template-columns:minmax(0,1fr);gap:16px}}
+.gap{color:var(--pink);font-weight:600}
+.report{max-width:900px}
+.report h2{margin:34px 0 10px}.report h3{margin:18px 0 6px}.report p,.report ul{margin-bottom:10px}.report ul{padding-left:20px}
+.report td,.report th{min-width:96px}
+.who{display:grid;grid-template-columns:minmax(80px,140px) minmax(0,1fr) 34px;gap:12px;align-items:center;margin-top:8px}
+.who div{height:22px;background:var(--wall)}
+dialog{width:min(640px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:22px;border:0;border-radius:12px;background:var(--bg);color:var(--ink)}
+dialog{overscroll-behavior:contain}@media(pointer:coarse){html:has(dialog[open]){overflow:hidden}}
+@media(max-width:560px){dialog{padding:18px 16px}.pugh{min-width:540px}.pugh th:first-child{width:132px;min-width:132px}}
+dialog::backdrop{background:#0b0c14a8}
+dialog form,dialog .stackd{display:grid;gap:15px}
+dialog label,dialog legend{font-weight:600}
+dialog label small{display:block;font-weight:400}
+dialog label>input,dialog label>select,dialog label>textarea{margin-top:5px;font-weight:400}
+fieldset{border:1.5px solid var(--line);border-radius:8px;padding:8px 14px;margin:0;max-height:210px;overflow:auto}
+fieldset label{display:flex;gap:10px;padding:10px 0;min-height:44px;font-weight:400}
+fieldset input{flex:none;width:20px;height:20px;margin-top:2px}
+.proj{display:flex;gap:8px;align-items:center;border-bottom:1.5px solid var(--line);padding-block:8px}
+.proj b{flex:1;overflow-wrap:anywhere}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));translate:-50% 0;z-index:9;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 24px);background:var(--ink);color:var(--bg);padding:6px 8px 6px 18px;border-radius:9px;min-height:52px}
+[hidden]{display:none!important}
+.team{background:var(--panel);border-radius:8px;padding:14px 16px;display:grid;gap:10px}
+.team .proj:last-of-type{border-bottom:0}
+.inline{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.inline label{flex:1 1 200px}
+.pw{flex-wrap:nowrap}.pw label{flex:1 1 0;min-width:0}
+.said{border-left:4px solid var(--line);padding:2px 0 2px 12px;display:grid;gap:2px}
+.said.teacher{border-color:var(--pink)}
+.said p{white-space:pre-wrap}
+.thread{display:grid;gap:12px}
+.talk.open{border-color:currentColor}
+.class{min-width:980px}.class th:first-child{min-width:170px}.class .dots{min-width:52px;margin:6px 0 2px}.class .dots u{border-color:var(--ink)}.class .dots u.on{background:var(--ink)}
+#toast button{background:none;border-color:var(--bg);color:var(--bg)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.credit{border-top:1px solid var(--line);padding:18px 0 max(24px,env(safe-area-inset-bottom));font-size:14px;color:var(--soft)}.credit b{color:var(--ink)}
+.gauge{margin:14px 0 18px;max-width:640px}.gauge>div{height:14px;border:1.5px solid var(--soft);border-radius:8px;overflow:hidden;margin:6px 0}.gauge i{display:block;height:100%;background:var(--link)}.gauge i.high{background:#c77700}.gauge i.full{background:var(--pink)}
+@media print{header,nav,.noprint{display:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <button id="projects" data-act="projects">Projects</button>
+    <span class="push row">
+      <small id="sync" role="status"></small>
+      <button id="undo" class="text" data-act="undo">Undo</button>
+      <label id="mel">Working as <select id="me"></select></label>
+      <button id="acct" data-act="acct" hidden></button>
+    </span>
+  </div>
+  <nav aria-label="Phases"><div class="wrap scroll" id="nav"></div></nav>
+  <div id="warn" hidden><div class="wrap">This browser is not saving your work. Use Projects, then Back up, before you close the page.</div></div>
+  <div id="room" class="noprint" role="status" hidden><div class="wrap"></div></div>
+</header>
+<main id="main" tabindex="-1"></main>
+<footer class="credit noprint"><div class="wrap"><p>Created by <b>David Kelley</b>, School of Engineering and Technology, Central Michigan University. This app is licensed under a <a rel="license" href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0 International License (CC BY 4.0)</a>. The license does not cover the projects people create with it.</p></div></footer>
+<dialog id="dlg" aria-labelledby="dt"></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script src="config.js"></script>
+<script src="cloud.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const day=(n=0)=>{const d=new Date();d.setDate(d.getDate()+n);return[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
+const nice=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||'');return m?new Date(+m[1],m[2]-1,+m[3]).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):''};
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+
+/* ---------- Phases. Checks are [label, tool to open, test]. ---------- */
+const PH=[
+ {id:'empathize',t:'Empathize',c:'#ffe14d',r:'-1.2deg',q:'Who are we designing for?',d:'Watch and listen before you solve anything. Collect what people really say and do, not what you expect them to.',tools:['interviews','empathy'],
+  ck:[['Talk to at least three people','interviews',p=>p.interviews.length>=3],['Record a direct quote from each one','interviews',p=>p.interviews.length>0&&p.interviews.every(x=>x.quote)],['Fill all four parts of the empathy map','empathy',p=>['Says','Thinks','Does','Feels'].every(g=>p.empathy.some(x=>x.group===g))]]},
+ {id:'define',t:'Define',c:'#ff9ec4',r:'.9deg',q:'What problem is worth solving?',d:'Turn what you heard into clear needs, then into requirements you can measure. A good requirement says how you will know it has been met.',tools:['needs','reqs','n2r'],
+  ck:[['Write a need backed by evidence','needs',p=>p.needs.some(n=>links(p.interviews,n.evidence).length)],['Give every need at least one requirement','reqs',p=>p.needs.length>0&&p.needs.every(n=>p.reqs.some(r=>r.needs.includes(n.id)))],['Give every requirement a measurable target','reqs',p=>p.reqs.length>0&&p.reqs.every(r=>r.metric&&r.target)]]},
+ {id:'ideate',t:'Ideate',c:'#8fd6ff',r:'-.6deg',q:'What could we make?',d:'Go for quantity first and hold back judgement. Then compare the strongest concepts against your requirements.',tools:['ideas','pugh'],
+  ck:[['Collect at least ten ideas','ideas',p=>p.ideas.length>=10],['Mark at least three as concepts to compare','ideas',p=>concepts(p).length>=3],['Score them and choose one','pugh',p=>!!find(p.ideas,p.chosen)&&concepts(p).some(c=>c.id!==p.datum&&p.reqs.length&&p.reqs.every(r=>(r.id+'|'+c.id) in p.pugh))]]},
+ {id:'prototype',t:'Prototype',c:'#ffb866',r:'1.1deg',q:'What do we need to learn?',d:'Build the quickest thing that answers a question. Every prototype should exist to test one assumption.',tools:['protos','builds'],
+  ck:[['Plan a prototype around one question','protos',p=>p.protos.some(x=>x.question)],['Log at least one build','builds',p=>p.builds.length>0],['Write down what each prototype taught you','protos',p=>p.protos.length>0&&p.protos.every(x=>x.learned)]]},
+ {id:'test',t:'Test',c:'#d3c0ff',r:'-1deg',q:'Does it meet the need?',d:'Measure against your requirements and put the prototype in front of real people. Going back a phase is a good result, so record it.',tools:['tests','feedback','loops'],
+  ck:[['Test every requirement','tests',p=>p.reqs.length>0&&p.reqs.every(r=>latest(p,r.id))],['Collect feedback from users','feedback',p=>p.feedback.length>=3],['Record a time you went back and why','loops',p=>p.loops.length>0]]},
+ {id:'implement',t:'Implement',c:'#ffa28f',r:'.7deg',q:'How does it reach people?',d:'Plan how the design gets finished, handed over and used, and deal with what could go wrong.',tools:['actions','risks'],
+  ck:[['Give every task an owner and a due date','actions',p=>p.actions.length>0&&p.actions.every(a=>a.owner&&a.due)],['Score at least three risks','risks',p=>p.risks.length>=3],['Give the highest risk an action','risks',p=>{const r=[...p.risks].sort((a,b)=>rpn(b)-rpn(a))[0];return !!r&&!!r.action}]]}];
+
+// The page before the first phase, where a team adds to the challenge it was given.
+const CH={id:'challenge',t:'Challenge',c:'#ffffff',r:'.8deg',q:'What have we been asked to do?'};
+const LONG=40000;   // characters in one piece of added information
+
+/* ---------- Tools. Fields are [key, label, type, options or hint, required]. ---------- */
+const area='area',PN=PH.map(p=>p.t);
+const T={
+ info:{t:'Challenge information',one:'information',d:'Anything that adds to the challenge: a sponsor’s brief, rules, sizes, links or notes from a meeting.',
+  how:['Paste text, or choose a Word, PDF or text file.'],
+  f:[['title','Title','text','For example: Sponsor’s brief',1],['text','Information','long','Paste or type it here',1]],
+  h:x=>x.title},
+ interviews:{t:'Interview notes',one:'interview',d:'One entry per person. Keep what they said apart from what you noticed.',
+  how:['Ask about the last time something happened, not what they usually do.','Ask "why?" and "can you show me?" more than you ask about solutions.','Write quotes word for word. Leave out full names and private details.'],
+  f:[['who','Who did you talk to?','text','A short description, not a full name',1],['setting','Where and how'],['quote','What they said, word for word',area],['saw','What you noticed',area]],
+  h:x=>x.who,b:x=>[['Setting',x.setting],['Quote',x.quote&&'“'+x.quote+'”'],['Noticed',x.saw]]},
+ empathy:{t:'Empathy map',one:'note',board:['Says','Thinks','Does','Feels'],d:'Sort what you learned to see where words and actions disagree.',
+  how:['Fill Says and Does from your notes first. They are facts.','Fill Thinks and Feels next. They are your interpretation.','Look for contradictions. They often point to a real need.'],
+  f:[['text','Note',area,'',1],['group','Goes under','select',['Says','Thinks','Does','Feels']]]},
+ needs:{t:'Needs',one:'need',d:'Say who has the need, what it is and why it matters, without naming a solution.',
+  how:['Use a verb for the need: "to open jars", not "a jar opener".','The reason should be something you learned that surprised you.','Link the interviews behind it. A need with no evidence is a guess.'],
+  f:[['user','Who?','text','For example: An adult with hand arthritis',1],['need','needs…','text','For example: to open jars without help',1],['why','because…',area],['hmw','How might we…','text','Reword the need as an open question'],['evidence','Interviews that support this','refs','interviews']],
+  h:x=>sentence(x),b:(x,p)=>[['How might we',x.hmw],['Evidence',links(p.interviews,x.evidence).map(i=>i.who).join('; ')||'None linked yet']]},
+ reqs:{t:'Requirements',one:'requirement',d:'Turn each need into something you can measure and later test.',
+  how:['Say what the design must do, not how it does it.','Give a number and a unit, or a clear pass or fail condition.','Use Must for anything the design fails without. Priority sets the weight in the concept comparison: Must 3, Should 2, Could 1.'],
+  f:[['name','The design must…','text','',1],['metric','Measured by'],['target','Target','text','For example: 20 N or less'],['priority','Priority','select',['Must','Should','Could']],['needs','Needs this answers','refs','needs']],
+  h:x=>x.name,tag:x=>[x.priority],b:(x,p)=>[['Measured by',x.metric],['Target',x.target],['Answers',links(p.needs,x.needs).map(sentence).join('; ')||'No need linked yet']]},
+ n2r:{t:'Needs to requirements',d:'Every need beside the requirements that answer it. The table fills itself in from your needs and requirements.'},
+ ideas:{t:'Idea wall',one:'idea',d:'Everyone adds ideas, then votes. Mark the strongest as concepts to compare them.',
+  how:['Set ten minutes and aim for ten ideas each.','Sketch on paper, take a photo, then choose Add image on the idea. Images work in online projects.','No criticism while the ideas are coming.','Vote last. Then edit the strongest ideas and set them to "Concept".'],
+  f:[['text','Idea',area,'',1],['stage','Stage','select',['Idea','Concept']],['need','Need it answers','ref','needs']]},
+ pugh:{t:'Concept comparison',d:'A Pugh matrix. Score each concept as better, same or worse than a baseline on every requirement.'},
+ protos:{t:'Prototype plan',one:'prototype',d:'Start with the question, then choose the cheapest build that can answer it.',
+  how:['Write one question for each prototype.','Use the lowest fidelity that still gives an honest answer.','Come back afterwards and write what you learned.'],
+  f:[['name','Name','text','',1],['question','What question will it answer?',area],['idea','Concept','ref','ideas'],['fidelity','Type','select',['Sketch or storyboard','Paper or cardboard','CAD model','3D print','Working model','Final build']],['learned','What did you learn?',area]],
+  h:x=>x.name,tag:x=>[x.fidelity],b:(x,p)=>[['Question',x.question],['Concept',find(p.ideas,x.idea)?.text],['Learned',x.learned||'Not written yet']]},
+ builds:{t:'Build log',one:'log entry',d:'A dated record of what you made, what it cost and what you changed.',
+  how:['Write it the same day.','Note what went wrong as well as what worked.'],
+  f:[['date','Date','date'],['proto','Prototype','ref','protos'],['what','What did you do or change?',area,'',1],['cost','Cost in dollars','money']],
+  h:x=>nice(x.date)||'No date',sort:(a,b)=>b.date.localeCompare(a.date),b:(x,p)=>[['Prototype',find(p.protos,x.proto)?.name],['Work done',x.what],['Cost',x.cost!==''&&'$'+Number(x.cost).toFixed(2)]]},
+ tests:{t:'Test results',one:'test',d:'Every requirement from the Define page is listed here. Test each one and record what you measured, even when it fails.',
+  how:['Decide the method and the pass condition before you run the test.','Record the number, not only pass or fail.','Add another test when you try again. The latest one counts.'],
+  f:[['date','Date','date'],['req','Requirement','ref','reqs',1],['proto','Prototype','ref','protos'],['method','How did you test it?',area],['result','What did you measure?','text'],['verdict','Result','select',['Met','Partly met','Not met']]],
+  h:(x,p)=>find(p.reqs,x.req)?.name||'Requirement deleted',tag:x=>[x.verdict,x.verdict==='Met'?'met':'miss'],sort:(a,b)=>b.date.localeCompare(a.date),b:(x,p)=>[['Measured',x.result],['Target',find(p.reqs,x.req)?.target],['Method',x.method],['Prototype',find(p.protos,x.proto)?.name],['Date',nice(x.date)]]},
+ feedback:{t:'Feedback grid',one:'note',board:['Liked','Wished','Questions','Ideas'],d:'Capture reactions while someone tries the prototype.',
+  how:['Let people try it without explaining it.','Write what they did as well as what they said.'],
+  f:[['text','Note',area,'',1],['group','Goes under','select',['Liked','Wished','Questions','Ideas']]]},
+ loops:{t:'Going back',one:'change of course',d:'Record when you returned to an earlier phase, and what it changed.',
+  how:['Say what you learned that sent you back.','Say what is different now. This is strong evidence for your report.'],
+  f:[['date','Date','date'],['from','From','select',PN.slice(1)],['to','Back to','select',PN.slice(0,5)],['learned','What did you learn?',area,'',1],['change','What did you change?',area]],
+  h:x=>x.from+' back to '+x.to,b:x=>[['Learned',x.learned],['Changed',x.change],['Date',nice(x.date)]]},
+ actions:{t:'Action plan',one:'task',d:'Everything left to do, with one person responsible for each task.',
+  how:['Start each task with a verb.','Give each task one owner, even if several people help.'],
+  f:[['task','Task','text','',1],['owner','Owner','member'],['due','Due','date'],['status','Status','select',['To do','Doing','Done']]],
+  h:x=>x.task,tag:x=>[x.status,x.status==='Done'?'met':''],sort:(a,b)=>(a.status==='Done')-(b.status==='Done')||(a.due||'9').localeCompare(b.due||'9'),b:x=>[['Owner',x.owner||'Nobody yet'],['Due',nice(x.due)||'No date yet']]},
+ risks:{t:'Risks',one:'risk',d:'A short FMEA: what could fail, how bad it is and what you will do about it.',
+  how:['Score severity, likelihood and detection from 1 to 10.','For detection, 10 means you would not notice before it reached the user.','Multiply the three for a priority number. Work on the highest first, and look closely at anything with severity 9 or 10 whatever its total.'],
+  f:[['failure','What could go wrong?','text','',1],['effect','What would happen to the user?',area],['cause','Likely cause'],['s','Severity','ten','1 is minor, 10 is dangerous',1],['o','Likelihood','ten','1 is rare, 10 is almost certain',1],['d','Detection','ten','1 is easy to catch, 10 is hidden',1],['action','What will you do about it?',area]],
+  h:x=>x.failure,tag:x=>['Priority '+rpn(x)],sort:(a,b)=>rpn(b)-rpn(a),b:x=>[['Effect',x.effect],['Cause',x.cause],['Scores','Severity '+x.s+', likelihood '+x.o+', detection '+x.d],['Action',x.action||'None yet']]}
+};
+const LISTS=Object.keys(T).filter(k=>T[k].f);
+const PROMPTS=['Substitute: what material or part could you swap?','Combine: what could this share with something already in the room?','Adapt: who has solved this in another field?','Modify: what if it were ten times bigger, or tiny?','Put to another use: what everyday object already does part of this?','Eliminate: what if it had no moving parts?','Reverse: what if the user stayed still and the object moved?','What would you make with only $5?','What would the worst possible solution be? Now flip it.','How would you solve it with no electricity?'];
+
+/* ---------- Helpers ---------- */
+function find(l,id){return l.find(x=>x.id===id)}
+function links(l,ids){return (ids||[]).map(i=>find(l,i)).filter(Boolean)}
+function concepts(p){return p.ideas.filter(i=>i.stage==='Concept')}
+function rpn(x){return (+x.s||0)*(+x.o||0)*(+x.d||0)}
+function sentence(n){return n.user+' needs '+n.need+(n.why?' because '+n.why:'')}
+function latest(p,rid){return p.tests.map((t,i)=>[t,i]).filter(a=>a[0].req===rid).sort((a,b)=>b[0].date.localeCompare(a[0].date)||b[1]-a[1])[0]?.[0]}
+const W={Must:3,Should:2,Could:1};
+const score=(p,c)=>p.reqs.reduce((s,r)=>s+(p.pugh[r.id+'|'+c.id]||0)*W[r.priority],0);
+const label=(k,x)=>k==='needs'?sentence(x):k==='interviews'?x.who:k==='ideas'?x.text:x.name;
+
+/* ---------- Data ---------- */
+const PICS=3;   // images on one idea
+function clean(o){
+  const s=v=>typeof v==='string'||typeof v==='number'?String(v):'',a=v=>Array.isArray(v)?v.map(s).filter(Boolean):[];
+  const p={id:s(o.id)||uid(),name:s(o.name)||'Untitled project',challenge:s(o.challenge),team:a(o.team),sample:!!o.sample,datum:s(o.datum),chosen:s(o.chosen),why:s(o.why),pugh:{}};
+  if(!p.team.length)p.team=['Me'];
+  for(const k in o.pugh||{}){const n=o.pugh[k];if([1,0,-1].includes(n))p.pugh[k]=n}
+  for(const k of LISTS)p[k]=(Array.isArray(o[k])?o[k]:[]).filter(x=>x&&typeof x==='object').map(x=>{
+    const r={id:s(x.id)||uid(),by:s(x.by)};
+    for(const[f,,ty,op]of T[k].f){r[f]=ty==='refs'?a(x[f]):s(x[f]);if(ty==='select'&&!op.includes(r[f]))r[f]=op[0]}
+    if(k==='ideas'){r.votes=[...new Set(a(x.votes))];r.pics=[...new Set(a(x.pics))].filter(v=>/^[0-9a-f-]{36}$/.test(v)).slice(0,PICS)}
+    return r});
+  return p;
+}
+function sample(){return clean({id:uid(),sample:true,name:'Easier jar opening',challenge:'Help people with weak or painful hands open jars at home, on their own.',team:['Maya','Luis','Priya','Sam'],
+ interviews:[{id:'i1',by:'Maya',who:'Retired teacher, 71, arthritis in both hands',setting:'Their kitchen, 40 minutes',quote:'I buy the brand with the lid I can open, not the one I like.',saw:'Ran the lid under hot water, then wedged the jar against the counter with a hip.'},{id:'i2',by:'Luis',who:'Line cook, 34, healing wrist fracture',setting:'Break room at work, 25 minutes',quote:'I can hold it or I can twist it. I can’t do both.',saw:'Used only the left hand and asked a coworker for help twice.'},{id:'i3',by:'Priya',who:'Home care aide who visits six clients',setting:'Phone call, 30 minutes',quote:'They leave jars loose so they can open them later, and then the food spoils.',saw:'Has seen three kinds of opener left unused in drawers.'}],
+ empathy:[{group:'Says',text:'“I just ask my neighbor.”',by:'Maya'},{group:'Says',text:'“Those gadgets take up a whole drawer.”',by:'Priya'},{group:'Thinks',text:'Asking for help again is embarrassing',by:'Sam'},{group:'Does',text:'Leaves lids loose after the first opening',by:'Priya'},{group:'Does',text:'Uses the counter edge as a third hand',by:'Maya'},{group:'Feels',text:'Frustrated before cooking even starts',by:'Luis'}],
+ needs:[{id:'n1',by:'Maya',user:'An adult with hand arthritis',need:'to open jars without squeezing hard',why:'gripping hurts more than turning does',hmw:'How might we hold the lid so the hand doesn’t have to?',evidence:['i1']},{id:'n2',by:'Luis',user:'A person with one working hand',need:'to hold and twist at the same time',why:'one hand can’t do both jobs',hmw:'How might we give the kitchen a second hand?',evidence:['i1','i2']},{id:'n3',by:'Priya',user:'A person living alone',need:'to close jars fully after using them',why:'they leave lids loose to avoid the next struggle, and food spoils',hmw:'How might we make closing a jar feel safe?',evidence:['i3']}],
+ reqs:[{id:'r1',by:'Sam',name:'Open a tight jar with little grip',metric:'Peak grip force, force gauge',target:'20 N or less',priority:'Must',needs:['n1']},{id:'r2',by:'Sam',name:'Fit common lid sizes',metric:'Lid diameters held without slipping',target:'30 to 90 mm',priority:'Must',needs:['n1','n2']},{id:'r3',by:'Luis',name:'Work with one hand',metric:'Users who succeed one-handed',target:'4 of 5 users',priority:'Should',needs:['n2']},{id:'r4',by:'Priya',name:'Stay affordable',metric:'Cost of parts',target:'$15 or less',priority:'Should',needs:['n1']},{id:'r5',by:'Maya',name:'Install without tools',metric:'Time to install, first try',target:'5 minutes or less',priority:'Could',needs:['n2']}],
+ ideas:[{id:'c0',text:'Rubber grip pad (what people use now)',stage:'Concept',need:'n1',by:'Sam',votes:[]},{id:'c1',text:'V-shaped wedge under the cabinet that grabs the lid',stage:'Concept',need:'n2',by:'Maya',votes:['Maya','Luis','Priya']},{id:'c2',text:'Strap wrench with a long handle',stage:'Concept',need:'n1',by:'Luis',votes:['Sam','Luis']},{id:'c3',text:'Ratcheting cap that fits over the lid',stage:'Concept',need:'n1',by:'Priya',votes:['Priya']},{text:'Sticky mat that holds the jar still',need:'n2',by:'Sam',votes:['Maya']},{text:'Small lever that breaks the vacuum seal',need:'n1',by:'Luis',votes:['Sam']},{text:'Clamp built into a cutting board',need:'n2',by:'Maya',votes:[]},{text:'Lid that shows green when it is sealed',need:'n3',by:'Priya',votes:['Priya']}],
+ datum:'c0',chosen:'c1',why:'It removes the need to grip the lid and works with one hand.',
+ pugh:{'r1|c1':1,'r2|c1':0,'r3|c1':1,'r4|c1':0,'r5|c1':-1,'r1|c2':1,'r2|c2':1,'r3|c2':-1,'r4|c2':-1,'r5|c2':0,'r1|c3':1,'r2|c3':-1,'r3|c3':0,'r4|c3':-1,'r5|c3':0},
+ protos:[{id:'p1',by:'Luis',name:'Cardboard wedge',question:'Will people understand how to use it without being told?',idea:'c1',fidelity:'Paper or cardboard',learned:'Four of five people pushed the jar in the right way. One tried to turn the wedge.'},{id:'p2',by:'Sam',name:'Printed wedge, version 1',question:'Does a 30 degree wedge hold the lid without slipping?',idea:'c1',fidelity:'3D print',learned:'It slips on smooth lids, so people squeeze harder to make up for it.'},{id:'p3',by:'Sam',name:'Printed wedge, version 2',question:'Does a rubber strip stop the slipping?',idea:'c1',fidelity:'3D print',learned:''}],
+ builds:[{date:day(-24),proto:'p1',what:'Cut and glued a cardboard wedge, then taped it under a shelf.',cost:'2',by:'Luis'},{date:day(-16),proto:'p2',what:'Printed in PLA. The first print warped, so we added a brim.',cost:'4.5',by:'Sam'},{date:day(-7),proto:'p3',what:'Narrowed the angle to 24 degrees and glued in a rubber strip.',cost:'6.25',by:'Sam'}],
+ tests:[{date:day(-13),req:'r1',proto:'p2',method:'Force gauge on the jar, five trials on a new jar each time',result:'27 N peak',verdict:'Not met',by:'Priya'},{date:day(-5),req:'r1',proto:'p3',method:'Same method, five trials',result:'17 N peak',verdict:'Met',by:'Priya'},{date:day(-5),req:'r2',proto:'p3',method:'Tried lids from 30 to 90 mm in 10 mm steps',result:'Held 40 to 90 mm, slipped at 30 mm',verdict:'Partly met',by:'Luis'}],
+ feedback:[{group:'Liked',text:'Nothing to store in a drawer',by:'Maya'},{group:'Liked',text:'Could use it with one hand',by:'Luis'},{group:'Wished',text:'Wanted to see the lid while turning',by:'Maya'},{group:'Questions',text:'Will it leave marks on the cabinet?',by:'Priya'}],
+ loops:[{date:day(-12),from:'Test',to:'Ideate',learned:'Smooth lids slip in a plain plastic wedge, so people grip harder.',change:'Compared three ways to add grip and chose a rubber strip.',by:'Priya'}],
+ actions:[{task:'Test one-handed use with five people',owner:'Luis',due:day(9),status:'Doing',by:'Luis'},{task:'Find a fix for 30 mm lids',owner:'Sam',due:day(14),status:'To do',by:'Sam'},{task:'Ask the client to review version 2',owner:'Maya',due:day(-2),status:'Done',by:'Maya'}],
+ risks:[{failure:'Adhesive mount lets go under load',effect:'The jar drops and glass breaks near the user',cause:'Grease on the cabinet surface',s:'9',o:'4',d:'6',action:'Add two screws as the main mount and test at three times the expected load.',by:'Priya'},{failure:'Rubber strip wears smooth',effect:'Lids start to slip again',cause:'Repeated use and dish soap',s:'5',o:'6',d:'4',action:'Make the strip replaceable.',by:'Sam'}]})}
+
+// The second sample leans towards industrial design. Some steps are left open on purpose, for practice.
+function lamp(){return clean({id:uid(),sample:true,name:'A desk lamp worth keeping',challenge:'Design a small desk lamp that feels good to use, suits the room when it is off, and gets repaired instead of thrown away.',team:['Noor','Theo','Grace','Eli'],
+ interviews:[{id:'i1',by:'Noor',who:'Architecture student in a shared bedroom',setting:'Their desk, 35 minutes',quote:'I point it at the wall so my roommate can sleep.',saw:'Used two hands to bend the lamp, and it slowly drooped back. A sock was taped over the bright edge.'},{id:'i2',by:'Theo',who:'Illustrator, 58, works from home',setting:'Home studio, 50 minutes',quote:'It works fine. I just hate looking at it.',saw:'Puts the lamp in a cupboard when guests visit. Keeps an old brass lamp on show that no longer works.'},{id:'i3',by:'Grace',who:'Volunteer at a repair café',setting:'At the café, 30 minutes',quote:'The LED is glued in. One dead part and the whole lamp is trash.',saw:'Had a box of lamps with working switches, arms and bases, all waiting to be recycled.'},{id:'i4',by:'Eli',who:'Renter who has moved four times in five years',setting:'Video call, 25 minutes',quote:'Lamps never survive the move, so I buy the cheapest one.',saw:'Has no box or safe way to pack a lamp with a long fixed arm.'}],
+ empathy:[{group:'Says',text:'“It works fine. I just hate looking at it.”',by:'Theo'},{group:'Says',text:'“I buy the cheapest one.”',by:'Eli'},{group:'Thinks',text:'A lamp is not worth fixing',by:'Grace'},{group:'Thinks',text:'Good-looking lamps are for other people’s homes',by:'Theo'},{group:'Does',text:'Holds the base down with one hand and bends the neck with the other',by:'Noor'},{group:'Does',text:'Hides the lamp when guests come',by:'Theo'},{group:'Does',text:'Keeps a broken brass lamp because it is beautiful',by:'Theo'},{group:'Feels',text:'Guilty about throwing away something that nearly works',by:'Grace'}],
+ needs:[{id:'n1',by:'Noor',user:'A student who shares a room',need:'to aim light exactly where it is wanted, without a struggle',why:'stray light wakes a roommate, and the lamp droops after it is set',hmw:'How might we make aiming light as easy as sliding a cup?',evidence:['i1']},{id:'n2',by:'Theo',user:'Someone who works where they live',need:'to have a lamp they are happy to see when it is off',why:'it is off, and on show, for most of the day',hmw:'How might we design the lamp for the hours it is not lit?',evidence:['i2']},{id:'n3',by:'Grace',user:'An owner whose lamp has failed',need:'to replace the one broken part at home',why:'everything except the LED still works',hmw:'How might we make opening the lamp feel invited, not forbidden?',evidence:['i2','i3']},{id:'n4',by:'Eli',user:'A renter who moves often',need:'to pack the lamp without breaking it',why:'they stop buying things they care about if those things never survive',hmw:'How might we make a lamp that travels like a book?',evidence:['i4']}],
+ reqs:[{id:'r1',by:'Eli',name:'Adjust smoothly with one hand and stay put',metric:'Push force at the head, force gauge; movement after 10 minutes',target:'2 to 5 N, with no visible droop',priority:'Must',needs:['n1']},{id:'r2',by:'Grace',name:'Light the work area evenly',metric:'Light level across an A3 sheet, light meter',target:'500 lux or more at the center and edges',priority:'Must',needs:['n1']},{id:'r3',by:'Eli',name:'Stay standing when knocked',metric:'Tilt angle before it tips, in the worst position',target:'10 degrees or more',priority:'Must',needs:['n1']},{id:'r4',by:'Grace',name:'Let the owner replace the light source',metric:'Time for a first-time user, with a coin or no tool',target:'3 minutes or less',priority:'Should',needs:['n3']},{id:'r5',by:'Theo',name:'Look calm and warm when it is off',metric:'People who choose "calm" or "warm" from a list of 12 words',target:'7 of 10 people',priority:'Should',needs:['n2']},{id:'r6',by:'Theo',name:'Stay affordable to make',metric:'Estimated cost of parts and finishing, 1,000 lamps',target:'$22 or less',priority:'Should',needs:['n3','n4']},{id:'r7',by:'Noor',name:'Pack flat for a move',metric:'Packed thickness',target:'60 mm or less',priority:'Could',needs:['n4']}],
+ ideas:[{id:'c0',text:'Clip-on gooseneck lamp (what most students buy)',stage:'Concept',need:'n1',by:'Noor',votes:[]},{id:'c1',text:'Counterweighted arm that balances anywhere, with no springs or knobs',stage:'Concept',need:'n1',by:'Eli',votes:['Eli','Theo']},{id:'c2',text:'One folded metal sheet, with a light that slides on it by magnet',stage:'Concept',need:'n4',by:'Theo',votes:['Noor','Theo','Grace']},{id:'c3',text:'Spun metal cone on a ball joint, with a heavy cast base',stage:'Concept',need:'n2',by:'Grace',votes:['Grace','Eli']},{text:'Lamp shaped like a book, which opens to turn on',need:'n4',by:'Noor',votes:['Noor','Eli']},{text:'Shade made from felt offcuts, sewn by hand',need:'n2',by:'Theo',votes:['Theo']},{text:'Visible brass screws that say "open me"',need:'n3',by:'Grace',votes:['Grace','Noor','Theo']},{text:'Base that doubles as a tray for keys and pens',need:'n2',by:'Eli',votes:[]},{text:'Finish that wears in like a leather bag, instead of wearing out',need:'n2',by:'Theo',votes:['Eli','Grace']},{text:'Printed parts diagram hidden under the base',need:'n3',by:'Grace',votes:['Eli']},{text:'Light that dims as you push it away from you',need:'n1',by:'Noor',votes:['Noor']}],
+ datum:'c0',chosen:'c2',why:'It folds the base, stem and shade into one part, packs flat, and turns aiming the light into one sliding movement. It costs more than a gooseneck, so we need to keep the finishing simple.',
+ pugh:{'r1|c1':1,'r2|c1':0,'r3|c1':-1,'r4|c1':0,'r5|c1':1,'r6|c1':-1,'r7|c1':-1,'r1|c2':1,'r2|c2':0,'r3|c2':1,'r4|c2':1,'r5|c2':1,'r6|c2':-1,'r7|c2':1,'r1|c3':0,'r2|c3':1,'r3|c3':1,'r4|c3':0,'r5|c3':1,'r6|c3':-1,'r7|c3':-1},
+ protos:[{id:'p1',by:'Theo',name:'Five card silhouettes, full size',question:'Which proportions look calm on a real desk from across the room?',idea:'c2',fidelity:'Paper or cardboard',learned:'People preferred a stem that leans back slightly. The upright version was called "office" by six of eight people.'},{id:'p2',by:'Eli',name:'Sliding rig, bare steel',question:'How strong should the magnet be for a smooth slide that does not droop?',idea:'c2',fidelity:'Working model',learned:'The strong magnet held well but moved in jerks and scratched the steel. It needs a soft layer between the two.'},{id:'p3',by:'Eli',name:'Sliding rig with a felt pad',question:'Does a felt pad make the slide smooth and quiet?',idea:'c2',fidelity:'Working model',learned:'Yes. It feels damped, and people kept sliding it for fun. The felt picks up dust, so it must be easy to replace.'},{id:'p4',by:'Theo',name:'Color and finish samples',question:'Which finish looks warm when the lamp is off, and hides fingerprints?',idea:'c2',fidelity:'Working model',learned:'Fine-textured clay red and warm gray did best. Gloss showed every fingerprint within an hour.'},{id:'p5',by:'Noor',name:'Looks-like, works-like model',question:'Do the form, the slide and the light work together on a real desk?',idea:'c2',fidelity:'Working model',learned:''}],
+ builds:[{date:day(-30),proto:'p1',what:'Cut five profiles from gray card and photographed each on three real desks.',cost:'6',by:'Theo'},{date:day(-22),proto:'p2',what:'Bent 1.5 mm mild steel on the shop brake. The first bend cracked the paint, so we now bend before finishing.',cost:'14',by:'Eli'},{date:day(-15),proto:'p3',what:'Glued 1 mm wool felt to the magnet carrier and rounded its edges.',cost:'3.5',by:'Eli'},{date:day(-11),proto:'p4',what:'Powder coated eight sample plates in four colors, each in gloss and fine texture.',cost:'32',by:'Theo'}],
+ tests:[{date:day(-20),req:'r1',proto:'p2',method:'Force gauge at the head, ten slides, then left for 10 minutes',result:'9 N, moved in jerks, no droop',verdict:'Not met',by:'Eli'},{date:day(-13),req:'r1',proto:'p3',method:'Same method, ten slides',result:'4 N, smooth, no droop',verdict:'Met',by:'Eli'},{date:day(-12),req:'r2',proto:'p3',method:'Light meter at the center and four corners of an A3 sheet, dark room',result:'560 lux at the center, 340 lux at the corners',verdict:'Partly met',by:'Grace'},{date:day(-8),req:'r5',proto:'p4',method:'Ten people chose three words from a list of 12, lamp switched off',result:'8 of 10 chose "calm" or "warm" for clay red',verdict:'Met',by:'Theo'}],
+ feedback:[{group:'Liked',text:'Sliding the light is oddly satisfying',by:'Noor'},{group:'Liked',text:'Looks like a small sculpture when it is off',by:'Theo'},{group:'Wished',text:'Wanted to find the switch by touch, in the dark',by:'Grace'},{group:'Wished',text:'Wished the cable matched the lamp',by:'Theo'},{group:'Questions',text:'Will the magnet harm my phone or cards?',by:'Eli'},{group:'Ideas',text:'Sell the felt pad in other colors',by:'Noor'}],
+ loops:[{date:day(-18),from:'Test',to:'Prototype',learned:'The magnet held, but the slide felt cheap. Passing the droop test was not enough.',change:'Added a felt layer and gave the push force a lower limit as well as an upper one.',by:'Eli'},{date:day(-26),from:'Prototype',to:'Define',learned:'People judged the card models before anyone mentioned light. The lamp is seen switched off for most of the day.',change:'Added a requirement for how the lamp looks when it is off.',by:'Theo'}],
+ actions:[{task:'Widen the light spread to reach the corners of an A3 sheet',owner:'Grace',due:day(6),status:'Doing',by:'Grace'},{task:'Test tipping with the light at the very top',owner:'Eli',due:day(8),status:'To do',by:'Eli'},{task:'Watch five people replace the light source for the first time',owner:'',due:'',status:'To do',by:'Grace'},{task:'Get a price for 1,000 folded and powder-coated bodies',owner:'Theo',due:day(12),status:'To do',by:'Theo'}],
+ risks:[{failure:'Finger is pinched between the magnet and the metal',effect:'A painful pinch, worse for a child',cause:'Strong magnet with an open edge',s:'6',o:'5',d:'4',action:'Add a raised lip that keeps a gap, and check the force at the edge.',by:'Eli'},{failure:'Sheet edge is sharp after folding',effect:'A cut while moving or cleaning the lamp',cause:'Burr left by cutting, thin coating on edges',s:'7',o:'4',d:'3',action:'Hem the edges people touch, and add a burr check before coating.',by:'Theo'}]})}
+
+// The third sample leans towards mechanical engineering. Its numbers follow from 160 mm arms, an 8 kN load and a Tr16x4 screw.
+function jack(){return clean({id:uid(),sample:true,name:'A safer scissor jack',challenge:'Design a car jack that a nervous first-time user can set up on a roadside, turn without strain and trust to hold.',team:['Ana','Marcus','Yuki','Ben'],
+ interviews:[{id:'i1',by:'Ana',who:'Commuter, 24, changed a tire once',setting:'Parking lot, with their own jack, 30 minutes',quote:'I stopped halfway because I was sure it was going to fold.',saw:'Set the jack at a slight angle. Scraped their knuckles on the ground with every turn of the handle.'},{id:'i2',by:'Marcus',who:'Roadside assistance driver, 11 years',setting:'Ride-along, 2 hours',quote:'Nine times out of ten it is soft ground, not the jack.',saw:'Carries a square of plywood to put under every jack.'},{id:'i3',by:'Yuki',who:'Driver, 67, with a weak wrist',setting:'Their driveway, 40 minutes',quote:'The first few turns are the worst. After that it gets easier.',saw:'Stood on the handle to start the lift, then turned it by hand near the top.'},{id:'i4',by:'Ben',who:'Tire shop technician',setting:'At the shop, 25 minutes',quote:'People grease the screw to make it easy, and never ask what was holding it up.',saw:'Showed us two returned jacks with bent arms and a dry, worn screw.'}],
+ empathy:[{group:'Says',text:'“I was sure it was going to fold.”',by:'Ana'},{group:'Says',text:'“The first few turns are the worst.”',by:'Yuki'},{group:'Thinks',text:'If it looks thin, it must be weak',by:'Ana'},{group:'Thinks',text:'The car could come down on me',by:'Yuki'},{group:'Does',text:'Puts plywood under the base',by:'Marcus'},{group:'Does',text:'Stands on the handle to get it started',by:'Yuki'},{group:'Feels',text:'Rushed and exposed next to traffic',by:'Marcus'}],
+ needs:[{id:'n1',by:'Yuki',user:'A driver with limited strength',need:'to start the lift without standing on the handle',why:'the handle is hardest to turn when the jack is low, right at the beginning',hmw:'How might we make the first turn as easy as the last?',evidence:['i1','i3']},{id:'n2',by:'Ana',user:'A nervous first-time user',need:'to see that the jack is set correctly and holding',why:'they give up halfway when they cannot tell safe from unsafe',hmw:'How might we make a safe setup look different from an unsafe one?',evidence:['i1']},{id:'n3',by:'Marcus',user:'Someone stopped on a soft shoulder',need:'to keep the jack upright on poor ground',why:'the ground gives way before the jack does',hmw:'How might we bring firm ground with us?',evidence:['i1','i2']},{id:'n4',by:'Ben',user:'An owner who has never serviced a jack',need:'to have it hold the car even when it is greased or worn',why:'nobody realizes that friction in the screw is what keeps the car up',hmw:'How might we make holding the load independent of luck?',evidence:['i4']}],
+ reqs:[{id:'r1',by:'Marcus',name:'Lift the rated load through the working range',metric:'Height reached under an 8 kN load, in a press',target:'From 140 mm to 300 mm',priority:'Must',needs:['n2']},{id:'r2',by:'Marcus',name:'Survive an overload without permanent bending',metric:'Permanent change in height after 12 kN (1.5 times rated) for 10 minutes',target:'0.5 mm or less',priority:'Must',needs:['n2','n4']},{id:'r3',by:'Ben',name:'Hold the load when the handle is released',metric:'Drop in 10 minutes at 8 kN, dry and then greased',target:'1 mm or less in both cases',priority:'Must',needs:['n4']},{id:'r4',by:'Yuki',name:'Turn with a comfortable push',metric:'Force at the handle, at 140 mm height and 8 kN',target:'120 N or less',priority:'Must',needs:['n1']},{id:'r5',by:'Ana',name:'Fit under a car with a flat tire',metric:'Closed height',target:'110 mm or less',priority:'Should',needs:['n2']},{id:'r6',by:'Ana',name:'Stay level on packed gravel',metric:'How far the base sinks at 8 kN',target:'10 mm or less',priority:'Should',needs:['n3']},{id:'r7',by:'Ben',name:'Be light enough to carry and store',metric:'Mass with handle',target:'3.5 kg or less',priority:'Should',needs:['n1']},{id:'r8',by:'Ben',name:'Stay affordable to make',metric:'Estimated part cost, 10,000 jacks',target:'$25 or less',priority:'Could',needs:['n4']}],
+ ideas:[{id:'c0',text:'Basic pressed-steel scissor jack (what comes with many cars)',stage:'Concept',need:'n1',by:'Marcus',votes:[]},{id:'c1',text:'Scissor jack with a thrust bearing, a wide base and a long folding handle',stage:'Concept',need:'n1',by:'Yuki',votes:['Yuki','Ana','Marcus']},{id:'c2',text:'Small hydraulic bottle jack with a screw-out top',stage:'Concept',need:'n1',by:'Marcus',votes:['Marcus']},{id:'c3',text:'Scissor jack with a fast two-start screw, turned by a cordless drill',stage:'Concept',need:'n1',by:'Ben',votes:['Ben','Ana']},{text:'Bubble level on the base that shows green when it is safe to lift',need:'n2',by:'Ana',votes:['Ana','Yuki']},{text:'Carrying case that unfolds into a ground plate',need:'n3',by:'Marcus',votes:['Marcus','Ana','Ben']},{text:'Colored band on the arms that marks the safe height range',need:'n2',by:'Yuki',votes:['Yuki']},{text:'Ratchet handle, so knuckles never reach the ground',need:'n1',by:'Yuki',votes:['Yuki','Ben']},{text:'Locking pin that drops in once the car is up',need:'n4',by:'Ben',votes:['Marcus']},{text:'Air bag filled from the exhaust pipe',need:'n1',by:'Ana',votes:[]},{text:'Rubber top pad shaped to fit the seam under the car',need:'n2',by:'Marcus',votes:['Ana']}],
+ datum:'c0',chosen:'c1',why:'It fixes the two worst problems, the hard first turns and sinking into soft ground, and keeps a single-start screw that holds the load by itself. The two-start screw was faster, but the load could drive it back down.',
+ pugh:{'r1|c1':0,'r2|c1':1,'r3|c1':0,'r4|c1':1,'r5|c1':0,'r6|c1':1,'r7|c1':-1,'r8|c1':-1,'r1|c2':0,'r2|c2':1,'r3|c2':0,'r4|c2':1,'r5|c2':-1,'r6|c2':-1,'r7|c2':-1,'r8|c2':-1,'r1|c3':0,'r2|c3':0,'r3|c3':-1,'r4|c3':-1,'r5|c3':0,'r6|c3':0,'r7|c3':0,'r8|c3':-1},
+ protos:[{id:'p1',by:'Marcus',name:'Hand calculations and linkage model',question:'How hard does the screw have to pull at each height?',idea:'c1',fidelity:'CAD model',learned:'Screw pull is the load divided by the tangent of the arm angle. For 8 kN it is about 22 kN with the arms at 20 degrees (140 mm high), but under 5 kN at 60 degrees (about 300 mm). The lowest position decides the design.'},{id:'p2',by:'Ana',name:'Half-size printed linkage',question:'Do the arms stay level, and does anything collide when it folds?',idea:'c1',fidelity:'3D print',learned:'Without gear teeth at the arm ends, the top plate tips to one side. We added meshing teeth at the top and bottom.'},{id:'p3',by:'Ben',name:'Steel jack, plain thrust washer',question:'Does the real handle force match the calculation?',idea:'c1',fidelity:'Working model',learned:'Yes, within a few percent. Friction under the washer uses almost half of the turning effort.'},{id:'p4',by:'Yuki',name:'Steel jack, thrust bearing and wide base',question:'Does a bearing make the first turn easy, and does the jack still hold?',idea:'c1',fidelity:'Working model',learned:''}],
+ builds:[{date:day(-35),proto:'p1',what:'Worked out screw pull, torque and stress for 160 mm arms and a Tr16x4 screw. Tension stress in the screw is about 210 MPa at 8 kN, a safety factor of 3 on yield for class 8.8 steel. Twisting stress still has to be added.',cost:'0',by:'Marcus'},{date:day(-28),proto:'p2',what:'Printed the linkage at half size with steel pins. Added gear teeth on the second print.',cost:'9',by:'Ana'},{date:day(-17),proto:'p3',what:'Cut and folded 3 mm steel arms, turned the pins and fitted a plain bronze washer.',cost:'46',by:'Ben'},{date:day(-9),proto:'p4',what:'Swapped the washer for a needle thrust bearing and welded on a 100 by 180 mm base.',cost:'21',by:'Yuki'}],
+ tests:[{date:day(-14),req:'r4',proto:'p3',method:'In a press behind a guard, 8 kN at 140 mm height, torque wrench on the screw, 350 mm handle',result:'75 N·m, which is 214 N at the handle',verdict:'Not met',by:'Yuki'},{date:day(-13),req:'r1',proto:'p3',method:'Raised in the press under 8 kN, height gauge',result:'Lifted from 138 mm to 305 mm',verdict:'Met',by:'Marcus'},{date:day(-6),req:'r4',proto:'p4',method:'Same method, same handle',result:'41 N·m, which is 117 N at the handle',verdict:'Met',by:'Yuki'},{date:day(-5),req:'r6',proto:'p4',method:'Pressed onto a tray of packed gravel at 8 kN',result:'Sank 14 mm, compared with 31 mm for the basic jack',verdict:'Partly met',by:'Ana'}],
+ feedback:[{group:'Liked',text:'The first turn no longer needs body weight',by:'Yuki'},{group:'Liked',text:'The wide base looks trustworthy',by:'Ana'},{group:'Wished',text:'Wanted a mark showing where it goes under the car',by:'Ana'},{group:'Wished',text:'Wished the handle clicked into place',by:'Ben'},{group:'Questions',text:'How do I know when to stop turning?',by:'Marcus'},{group:'Ideas',text:'Print the four setup steps on the arm',by:'Ana'}],
+ loops:[{date:day(-31),from:'Prototype',to:'Ideate',learned:'The two-start screw has a lead angle of about 10 degrees, but friction can only hold about 9. The car could lower itself.',change:'Dropped the fast screw and returned to a single-start one, with a lead angle of about 5 degrees.',by:'Ben'},{date:day(-12),from:'Test',to:'Prototype',learned:'Handle force was nearly twice the target. Almost half of the effort was lost under the washer.',change:'Replaced the washer with a needle thrust bearing.',by:'Yuki'}],
+ actions:[{task:'Test holding with a dry screw, then a greased one',owner:'Ben',due:day(4),status:'Doing',by:'Ben'},{task:'Run the 12 kN overload test behind a guard',owner:'Marcus',due:day(7),status:'To do',by:'Marcus'},{task:'Find out which jack safety standard applies where it will be sold',owner:'',due:'',status:'To do',by:'Marcus'},{task:'Try a larger ground plate on gravel',owner:'Ana',due:day(10),status:'To do',by:'Ana'}],
+ risks:[{failure:'Greased screw lets the jack lower itself',effect:'The car drops while the wheel is off',cause:'Grease cuts the friction that holds the load, and the new bearing removed the friction under the washer',s:'10',o:'4',d:'7',action:'Test it greased and with vibration. Add a brake or a locking pin if it creeps.',by:'Ben'},{failure:'Someone goes under a car held only by the jack',effect:'Crushing injury or death',cause:'The jack looks strong enough to trust',s:'10',o:'3',d:'8',action:'Put a permanent warning on the arm: for changing a wheel only, never get under the car.',by:'Ana'},{failure:'Arms buckle sideways',effect:'The jack folds suddenly',cause:'Load off center, or the base on a slope',s:'10',o:'3',d:'5',action:'Test with the load 10 mm off center, and add ribs to the arms if they move.',by:'Marcus'}]})}
+
+/* Design challenges: only the challenge and Empathize are filled in. Teams do the rest.
+   Each is [key, title, field, challenge, interviews as [who, setting, quote, noticed], empathy map notes as [group, text]]. */
+const CHALLENGES=[
+['meds','Medication people remember','Electronics and human behavior','Help older adults who live alone take the right medication at the right time, without feeling watched or nagged. It has to work for someone who does not own a smartphone, cost $40 or less in parts, and keep working through a power cut.',
+ [['Retired bus driver, 74, takes seven pills a day','Their kitchen, 45 minutes','I don’t forget to take them. I forget whether I already took them.','Counted the pills left in a bottle to work out if the morning dose was gone. Keeps one bottle by the coffee maker and the rest in a bathroom cabinet.'],
+  ['Daughter who lives two hours from her father','Video call, 30 minutes','If I ask him every day, he stops answering the phone.','Checks an app that shows when his front door opens, and guesses the rest.'],
+  ['Community pharmacist, 15 years','Pharmacy, 25 minutes','People double up after a missed dose, and with some pills that is the dangerous part.','Fills weekly pill boxes by hand for 12 customers. Two of them could not open the lids.'],
+  ['Widow, 81, with low vision','Their living room, 40 minutes','The beeping one went in a drawer. It made me feel like a patient in my own house.','Sorts bottles by shape and by rubber bands around them, not by reading the labels.']],
+ [['Says','“I forget whether I already took them.”'],['Says','“It made me feel like a patient in my own house.”'],['Thinks','Asking for help is the first step to losing independence'],['Thinks','One missed pill probably does not matter'],['Does','Counts pills to check the last dose'],['Does','Ties the first dose to making coffee'],['Does','Puts a beeping reminder away in a drawer'],['Feels','Anxious when the day’s routine changes'],['Feels','Watched when family asks every day']]],
+['pantry','A faster food pantry','Process and service design','Help a volunteer-run food pantry sort donations quickly and safely, even when most of the volunteers are new. It has to fit in a 6 by 9 meter room that is cleared away every week, cost $300 or less to set up, and need no more than five minutes of training.',
+ [['Pantry coordinator, 9 years','At the pantry on sorting day, 2 hours','Every Saturday I train ten new people, and next Saturday I train ten more.','Was interrupted with a question about every two minutes. Answered “is this one still good?” 14 times in an hour.'],
+  ['First-time volunteer, college student','At the sorting table, 20 minutes','I didn’t want to throw out good food, so I put it in the maybe pile.','The maybe pile grew to four boxes, and nobody was in charge of it.'],
+  ['Volunteer, 68, comes every week','At the pantry, 30 minutes','The cans are the killer. By noon my back is finished.','Lifted full boxes from the floor to the table, then back to the floor. Each box moved four times before it was shelved.'],
+  ['Parent who visits the pantry twice a month','Waiting area, 25 minutes','I take what I’m given, even when I know we can’t eat it.','Handed back two items that contained nuts. The allergy labels faced the back of the shelf.']],
+ [['Says','“I put it in the maybe pile.”'],['Says','“By noon my back is finished.”'],['Thinks','If I ask again, I will look foolish'],['Thinks','Wasting food is worse than being slow'],['Does','Moves the same box four times'],['Does','Asks the coordinator instead of reading the sign'],['Does','Takes food the family cannot eat'],['Feels','Worried about making someone ill'],['Feels','Proud when the shelves are full']]],
+['stairs','Heavy loads up the stairs','Mechanical engineering','Help one person move a 60 kg load up a flight of stairs without hurting themselves or damaging the building. It has to work on stairs 900 mm wide with a turn at the landing, stay under control if the person lets go, and fit in a small van.',
+ [['Appliance delivery driver, 12 years','Ride-along, 3 hours','Going up is hard. Coming down is what scares me.','Pulled a loaded hand truck up backward, one step at a time, and rested it against a leg between steps.'],
+  ['Café owner who gets drinks deliveries in the basement','At the café, 30 minutes','I carry the kegs down myself because the driver won’t.','The edges of the wooden steps were chipped. Used an old mattress at the bottom as a stopper.'],
+  ['Physical therapist who treats warehouse staff','Clinic, 35 minutes','It is rarely the weight. It is the twist at the landing.','Showed how people bend and turn at the same moment when the stairs change direction.'],
+  ['Building manager, four floors and no elevator','Stairwell walk, 40 minutes','Every move costs me a wall repair.','Pointed out dents at the same height on every landing. The steps are 170 to 195 mm high in the same building.']],
+ [['Says','“Coming down is what scares me.”'],['Says','“It is the twist at the landing.”'],['Thinks','Waiting for a second person takes too long'],['Thinks','I have done this for years, so it will be fine'],['Does','Rests the load against a leg between steps'],['Does','Pulls the load up while walking backward'],['Does','Bends and turns at the same moment on the landing'],['Feels','Out of control on the way down'],['Feels','Pressed for time by the next delivery']]],
+['lunch','A lunch box worth carrying','Industrial design','Design a reusable lunch container that adults are happy to carry, use and wash every day. It has to survive a drop from a table when full, stay sealed on its side in a bag, and be made from materials that can be separated for recycling.',
+ [['Nurse who works 12-hour shifts','Break room, 25 minutes','I have eight minutes to eat, and I spend two of them on the lid.','Pried the lid up with a spoon. Ate straight from the container, standing up.'],
+  ['Office worker who bikes to work','Their desk, 30 minutes','One soup, one laptop. Never again.','Carries lunch in a bag inside another bag. Brings only dry food since the leak.'],
+  ['Parent who washes lunch boxes for four people','Their kitchen, 40 minutes','The seal is where it gets disgusting.','Used a toothpick to clean the groove. Has a drawer with 11 bases and 6 lids that fit.'],
+  ['Graduate student who buys lunch most days','Campus, 20 minutes','It smells like last week, and it looks like I’m in third grade.','Owns a good container but leaves it at home. Hides the box in a tote bag on the days they bring it.']],
+ [['Says','“One soup, one laptop. Never again.”'],['Says','“It looks like I’m in third grade.”'],['Thinks','It will leak sooner or later'],['Thinks','Buying lunch is easier than washing up'],['Does','Wraps the container in a second bag'],['Does','Cleans the seal with a toothpick'],['Does','Keeps lids that no longer match anything'],['Feels','Embarrassed to be seen with it'],['Feels','Rushed during a short break']]],
+['helmet','A bike helmet people want to wear','Industrial design','Design a bicycle helmet that adults actually want to wear on short, everyday rides, and that sells for $80 or less. It must meet the US bicycle helmet law (16 CFR Part 1203) and the required standard in every other country where it will be sold. Nobody may ride in a prototype.',
+ [['Office worker who rides 3 km to work','Their hallway and bike, 30 minutes','I own a good one. It hangs by the door and watches me leave.','Checked their hair in the mirror twice before leaving. The helmet was behind two coats.'],
+  ['College student who uses shared bikes','Campus bike rack, 20 minutes','I decide to ride about a minute before I ride. Who has a helmet with them then?','Had a full backpack. Tried to clip a borrowed helmet to the strap, and it swung against the door.'],
+  ['Nurse with long braids who rides on weekends','Park entrance, 35 minutes','It sits on my hair, not on my head.','The helmet was tipped back with the forehead showing. Loosened the chin strap to make room for the braids.'],
+  ['Bike shop employee who fits helmets, 11 years','Shop floor, 45 minutes','People ask how it looks before they ask if it fits.','Refitted four helmets in an hour. Every one had come in with loose straps.'],
+  ['Helmet test lab technician','Video call, 40 minutes','Everyone draws the vents first. The impact test does not care about your vents.','Explained that samples are tested hot, cold, wet and at room temperature, and that one bad result fails the design.']],
+ [['Says','“It hangs by the door and watches me leave.”'],['Says','“It sits on my hair, not on my head.”'],['Thinks','It is only a short ride, so nothing will happen'],['Thinks','A helmet says I am a serious cyclist, and I am not'],['Does','Checks their hair before leaving'],['Does','Wears it tipped back with loose straps'],['Does','Leaves it at home because there is nowhere to put it'],['Feels','Self-conscious walking into work with it'],['Feels','Guilty about not wearing it']]]];
+/* Extra material for a challenge, by its key: questions to ask in real interviews, and rules the design has to meet.
+   Rules are [the design must, measured by, target]. They were checked against the sources in CITE in December 2026. */
+const KIT={helmet:{
+ ask:[['To start, with anyone who rides',['Tell me about the last time you rode a bike. Where were you going?','Walk me through the few minutes before you left. What did you pick up, put on or leave behind?','What did you do with your things when you arrived?']],
+  ['People who own a helmet',['Tell me about the last ride when you wore it, and the last ride when you did not. What was different?','Can you put it on the way you normally do? Tell me what you notice as you do it.','Where does it live at home, and where does it go when you get there?','What has annoyed you about it? Can you show me?','How did you choose it? What did you nearly buy instead?','Has it ever been dropped or hit? What did you do with it afterward?']],
+  ['People who ride without one',['Tell me about a time you thought about wearing a helmet and did not. What was going on?','What comes to mind when you see someone in a helmet?','When have you worn one, even once? What was that like?','What do you wear or carry on a ride that matters to you?']],
+  ['People whose hair, head shape, glasses or headwear affects the fit',['Show me how you wear your hair, glasses or headwear on a ride. What has to move to make room for a helmet?','Tell me about the last time you tried one on. Where did it touch, and where did it not?','What have you changed or added to make one work?']],
+  ['Bike shop staff',['Tell me about the last helmet you sold. What did the customer ask first?','Show me how you fit one. Where do people go wrong?','What makes someone put a helmet back on the shelf?','Which ones come back, and why?']],
+  ['Helmet makers, test labs and safety specialists',['Which rules decide the shape before a designer starts?','Tell me about a design that failed. What caused it?','Which changes after testing mean you have to test again?','What do student designs usually miss about certification, labels and records?','Which countries’ rules are hardest to meet with one helmet?']],
+  ['To finish, with everyone',['What have I not asked about that matters to you?','Who else should I talk to?']]],
+ tips:['Ask about the last ride, not about rides in general. People often say they always wear a helmet.','Do not show your ideas or ask “would you wear this?” yet.','Stay neutral. If people feel judged for riding without one, they stop telling you the truth.','Never ask anyone to ride, fall or test protection. Ask first before you take photos, and leave out names.','Ask your instructor whether your school requires approval before you interview people.'],
+ rules:[['Limit the force that reaches the head','Lab drops onto a flat surface at 6.2 m/s, and onto rounded and curb shapes at 4.8 m/s, with helmets hot, cold, wet and at room temperature','No more than 300 g, on every sample'],
+  ['Keep the straps from failing','A 4 kg weight dropped 0.6 m on the fastened straps','Nothing comes apart, and the straps stretch 30 mm or less'],
+  ['Stay on the head','A 4 kg weight dropped 0.6 m to pull the helmet forward, then backward','The helmet does not come off'],
+  ['Leave side vision clear','Angle seen on each side of the center of the face','At least 105° on each side'],
+  ['Have nothing outside that catches or digs in','Height of anything sticking out from the outer surface','Over 7 mm, it must break away or collapse'],
+  ['Have nothing hard inside that presses on the head','Height of anything sticking inward','2 mm or less'],
+  ['Pass with and without its extras','Same tests with any visor, light or cover you sell for it','Passes both ways'],
+  ['Carry lasting labels','Labels on the helmet, and the fit warning on the package too','Model, the required warnings under the word WARNING, and a certificate with maker, production lot, month and year'],
+  ['Explain how to fit it','Instructions supplied with the helmet','Fitting steps with a picture of the correct position'],
+  ['Be certified before it is sold','A reasonable testing program with records. The full test schedule uses at least 8 helmets of each size','Certificate issued, and records kept for at least 3 years']],
+ places:[['United States','16 CFR Part 1203 is the law for every bicycle helmet. The table above summarizes it.'],
+  ['European Union','EN 1078:2012+A1:2012 is the bicycle helmet standard used with the EU rules for protective equipment, Regulation (EU) 2016/425. Its impact tests differ, and helmets that pass there often do not pass the US tests.'],
+  ['Australia','A mandatory safety standard applies. It accepts any one of six listed standards, including AS/NZS 2063:2020, EN 1078 and the US rule.'],
+  ['Other countries','Canada, Japan and others have their own standards. Check each country where you plan to sell.'],
+  ['Going further','ASTM F1447-24 is voluntary and lowers the limit from 300 g to 275 g. Snell B-95 is voluntary and uses higher drops.']]}};
+// A project keeps its kit after it is renamed, as long as one supplied card is left.
+const kit=p=>KIT[CHALLENGES.find(([k,n])=>KIT[k]&&(p.name===n||[...p.interviews,...p.empathy].some(x=>x.id.startsWith('given-'+k+'-'))))?.[0]];
+const RULENOTE='This is a summary to design from, not the full rule. Read the current rule before you rely on it. A classroom test can compare ideas, but only the full lab tests can show that a helmet complies. Nobody should ride in a prototype.';
+function kitView(h,p){const k=kit(p);
+  if(!k||h!=='empathize'&&h!=='define')return '';
+  if(h==='empathize')return `<section id="kit"><div class="wrap"><h2>Interview questions</h2><p style="margin:6px 0 14px">Use these with real people. Pick five or six for each person, and follow up with “why?” and “can you show me?”</p><details open><summary>Before you start</summary><ul>${k.tips.map(t=>`<li>${t}</li>`).join('')}</ul></details><div class="list">${k.ask.map(([g,l])=>`<div class="card"><h3>${g}</h3><ol class="ask">${l.map(q=>`<li>${q}</li>`).join('')}</ol></div>`).join('')}</div></div></section>`;
+  return `<section id="kit"><div class="wrap"><h2>Safety rules this helmet must meet</h2><p style="margin:6px 0 14px">Add these to your requirements as Must. They come from the US law, 16 CFR Part 1203.</p><div><table class="rules"><thead><tr><th scope="col">The helmet must…</th><th scope="col">Measured by</th><th scope="col">Target</th></tr></thead><tbody>${k.rules.map(r=>`<tr><th scope="row">${r[0]}</th><td data-l="Measured by: ">${r[1]}</td><td data-l="Target: "><b>${r[2]}</b></td></tr>`).join('')}</tbody></table></div><h3 style="margin:24px 0 8px">Where you plan to sell it</h3><ul class="places">${k.places.map(x=>`<li><b>${x[0]}:</b> ${x[1]}</li>`).join('')}</ul><p class="soft" style="margin-top:14px">${RULENOTE}</p></div></section>`}
+const SUPPLIED='Supplied with the challenge',given=x=>x.id.startsWith('given-');
+const challenge=([key,name,,brief,iv,em])=>clean({id:uid(),name,challenge:brief,interviews:iv.map(([who,setting,quote,saw],i)=>({id:'given-'+key+'-i'+i,by:SUPPLIED,who,setting:setting+' (made-up interview)',quote,saw})),empathy:em.map(([group,text],i)=>({id:'given-'+key+'-e'+i,by:SUPPLIED,group,text}))});
+
+const KEY='design-thinking-studio-v1';
+let db,tabs={},undo=[],stored=true;
+let C=null,TP=null,tundo=[],later=false;   // C: accounts and syncing. TP: the open team project, if any.
+const local=()=>find(db.projects,db.cur)||db.projects[0];
+const cur=()=>TP||local();
+const dataOf=(k,x)=>({...Object.fromEntries(T[k].f.map(f=>[f[0],x[f[0]]])),...(k==='ideas'&&x.pics?.length?{pics:x.pics}:{})});
+function rebuild(){const r=C?.project();TP=r?Object.assign(clean(r.raw),{tid:r.tid,tname:r.tname,personal:r.personal,ro:r.ro,className:r.className,instructor:r.instructor,comments:r.comments}):null}
+// A flat picture of a project, one line per card, so we can see exactly what an action changed.
+function snap(p){const m=new Map(),u=C?.S.user?.id;
+  for(const k of LISTS)for(const x of p[k])m.set('entry\n'+k+'\n'+x.id,JSON.stringify(dataOf(k,x)));
+  for(const k in p.pugh)m.set('entry\npugh\n'+k,JSON.stringify({v:p.pugh[k]}));
+  for(const x of p.ideas)if(x.votes.includes(u))m.set('vote\n\n'+x.id,'true');
+  for(const k of ['name','challenge','datum','chosen','why'])m.set('meta\n\n'+k,JSON.stringify(p[k]));
+  return m}
+function diff(a,b){const o=[];for(const k of new Set([...a.keys(),...b.keys()]))if(a.get(k)!==b.get(k))o.push({k,before:a.get(k),after:b.get(k)});return o}
+function send(d){C.push(d.map(x=>{const[t,kind,id]=x.k.split('\n');return{t,kind,id,before:x.before&&JSON.parse(x.before),after:x.after&&JSON.parse(x.after)}}));rebuild();draw()}
+function adopt(o){
+  if(!o||!Array.isArray(o.projects)||!o.projects.length)return false;
+  db={cur:String(o.cur||''),me:String(o.me||''),projects:o.projects.map(clean)};return true}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db));stored=true}catch{stored=false}$('warn').hidden=stored}
+function change(fn){
+  if(TP?.ro)return;
+  if(TP){const a=snap(TP);fn();const d=diff(a,snap(TP));if(d.length){tundo.push(d);if(tundo.length>40)tundo.shift();send(d)}else draw();return}
+  undo.push(JSON.stringify(db));if(undo.length>40)undo.shift();fn();save();draw()}
+const myKey=()=>TP?C.S.user.id:me();
+const me=()=>{const p=cur();if(TP)return C.S.name;return p.team.includes(db.me)?db.me:p.team[0]};
+
+/* ---------- Views ---------- */
+const tick=on=>`<svg viewBox="0 0 20 20" role="img" aria-label="${on?'Done':'Not done'}"><rect x="1.5" y="1.5" width="17" height="17" fill="${on?'#14151c':'none'}" stroke="#14151c" stroke-width="2"/>${on?'<path d="M5 10.5l3.4 3.4L15 6.5" fill="none" stroke="#fff" stroke-width="2.4"/>':''}</svg>`;
+const goBtn=(k,txt,cls='')=>`<button id="go-${k}-${cls}" class="${cls}" data-act="tool" data-k="${k}">${txt}</button>`;
+const route=()=>{const h=location.hash.slice(1);return PH.some(p=>p.id===h)||h==='challenge'||h==='trace'||h==='report'||h==='comments'&&talks()?h:h.startsWith('class/')&&C?.S.classes.some(k=>k.id===h.slice(6))?'class':h==='admin'&&C?.S.role.developer?'admin':'overview'};
+
+// Both lists are on every Challenge page except an instructor's: near the top of a sample, at the end of real work.
+const PRACTICE=[['jar','Easier jar opening','Everyday products','Help people with weak or painful hands open jars on their own.',sample],
+ ['lamp','A desk lamp worth keeping','Industrial design','Design a lamp that feels good to use, looks right when it is off, and can be repaired.',lamp],
+ ['jack','A safer scissor jack','Mechanical engineering','Design a car jack that a nervous first-time user can turn without strain and trust to hold.',jack]];
+const practised=n=>db.projects.find(x=>x.sample&&x.name===n);
+const begun=n=>db.projects.find(x=>!x.sample&&x.name===n),teamsNow=()=>C?.S.user?C.S.teams:[];
+const online=n=>C?.S.space&&shared(C.S.space,n);
+const shared=(t,n)=>t.projects.find(x=>!x.deleted&&x.name===n);
+function challenges(p){return `<section id="challenges"><div class="wrap"><div class="tool"><div><h2>Design challenges</h2><p>An overview of each challenge. When you start one, the Empathize page is done for you, with made-up interviews. Your team completes the rest, from Define to Implement.</p><p id="own"><b>Have your own idea?</b> You or your team can come up with your own challenge instead. Open the Projects menu and start a new project there.</p><p><button id="ownp" data-act="projects">Open Projects</button></p>${!C?.S.user?'<p class="soft">You need an account to start one of the challenges below.</p>':teamsNow().length?'':'<p class="soft">Working as a team? Create or join your team first, so everyone shares one copy. Working alone? Press Start, and it is saved in your account.</p>'}</div></div>
+  <div class="list">${CHALLENGES.map(([k,n,f,t])=>{const go=!teamsNow().length&&(online(n)||begun(n))?'Continue':'Start';return `<div class="card"><small>${f}</small><h3>${n}</h3><p>${t}</p><div class="foot">${!C?'<span>Needs an account</span>':!C.S.user?`<button id="ch-${k}" data-act="acct" aria-label="Sign in to start: ${n}">Sign in to start</button>`:p.name===n&&!teamsNow().length?'<span>Open now</span>':`<button id="ch-${k}" data-act="chal" data-w="${k}" aria-label="${go}: ${n}">${go}</button>`}</div></div>`}).join('')}</div></div></section>`}
+function practice(p){return `<section id="practice"><div class="wrap"><div class="tool"><div><h2>Demonstration projects</h2><p>Worked examples that reach every phase, with a few steps left to finish. Your copy is saved only in this browser.</p></div></div>
+  <div class="list">${PRACTICE.map(([k,n,f,t])=>`<div class="card"><small>${f}</small><h3>${n}</h3><p>${t}</p><div class="foot">${!TP&&p.sample&&p.name===n?'<span>Open now</span>':`<button id="pr-${k}" data-act="practise" data-w="${k}" aria-label="${practised(n)?'Continue':'Open'}: ${n}">${practised(n)?'Continue':'Open'}</button>`}</div></div>`).join('')}</div></div></section>`+challenges(p)}
+
+function home(p){
+  const nx=PH.flatMap(h=>h.ck.map(c=>[h,c])).find(([,c])=>!c[2](p));
+  const pairs=[...new Map(p.loops.filter(l=>PN.indexOf(l.from)>PN.indexOf(l.to)).map(l=>[l.from+l.to,l])).values()];
+  const arcs=pairs.map((l,i)=>{const a=(PN.indexOf(l.from)+1.5)*100,b=(PN.indexOf(l.to)+1.5)*100,d=44+i%3*12;
+    return[`<path d="M${a} 0C${a} ${d*1.33},${b} ${d*1.33},${b} 6" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="8 7" vector-effect="non-scaling-stroke"/>`,`<em style="left:${b/7}%"></em>${i===0?`<span style="left:${(a+b)/14}%">${pairs.length>1?'We went back '+plural(p.loops.length,'time'):'We went back to '+e(l.to)}</span>`:''}`]});
+  return `<div class="hero"><div class="wrap"><small class="brand">Design Challenge Studio</small><h1>${e(p.name)}</h1><p>${e(p.challenge)||'Add the challenge you are working on.'}</p>
+  <div class="row btnrow">${p.ro?(C.S.classes.length?`<a class="btn next" href="#class/${e(C.team(p.tid)?.classId)}">Back to ${e(p.className||'the class')}</a>`:''):nx?`<button id="next" class="next" data-act="tool" data-k="${nx[1][1]}">Next in ${nx[0].t}: ${e(nx[1][0].charAt(0).toLowerCase()+nx[1][0].slice(1))}</button>`:'<a class="btn next" href="#report">Every step is done. Open the report</a>'}${p.sample?'<small>This is a made-up sample project. Edit anything, or start your own from the Projects menu.</small>':''}${!p.ro&&p.interviews.some(given)?'<small>The interviews and empathy map came with this challenge and are made up. The rest is yours. Talk to real people too, and add what you learn.</small>':''}${kit(p)?'<small>Interview questions are on the <a href="#empathize">Empathize page</a>, and the safety rules are on the <a href="#define">Define page</a>.</small>':''}${TP?cbtn('project','','Comment on the project'):''}${TP?`<small>${p.ro?`This is ${e(p.tname)}’s work. As the instructor you can read it and comment, but not change it.`:`${p.personal?`Saved in your account. Sign in on any computer to open it.${p.instructor?'':' Only you can see it.'}`:`Shared with ${e(p.tname)}. Everyone on the team can edit it.`}${p.instructor?` ${e(p.instructor)} can read it and comment.`:''}`}</small>`:''}</div>
+  <div class="wall"><a class="phase ch" href="#challenge" style="--c:${CH.c};--r:${CH.r}"><b>${CH.t}</b><span>${CH.q}</span><i>${p.info.length?plural(p.info.length,'item')+' added':p.ro?'Nothing added':'Add information'}</i></a>${PH.map(h=>{const n=h.ck.map(c=>c[2](p)),k=n.filter(Boolean).length;return `<a class="phase" href="#${h.id}" style="--c:${h.c};--r:${h.r}"><b>${h.t}</b><span>${h.q}</span><i><div class="dots">${n.map((_,i)=>`<u class="${i<k?'on':''}"></u>`).join('')}</div>${k} of ${n.length} steps done</i></a>`}).join('')}</div>
+  ${pairs.length?`<div class="arcs" aria-hidden="true"><svg viewBox="0 0 700 74" preserveAspectRatio="none">${arcs.map(a=>a[0]).join('')}</svg>${arcs.map(a=>a[1]).join('')}</div>`:''}</div></div>
+  ${!TP&&p.sample?practice(p):''}<section><div class="wrap"><div class="tool"><div><h2>Where you changed course</h2><p>Design thinking is not a straight line. Each time you go back, note what you learned.</p></div>${goBtn('loops',p.loops.length?'Open the list':'Record one')}</div>
+  ${p.loops.length?`<div class="list">${p.loops.map(l=>`<div class="card"><h3>${e(l.from)} back to ${e(l.to)}</h3><p>${e(l.learned)}</p>${l.change?`<p><b>What changed:</b> ${e(l.change)}</p>`:''}</div>`).join('')}</div>`:'<div class="empty"><p>You have not gone back to an earlier phase yet. Most strong projects do.</p></div>'}</div></section>${p.ro||!TP&&p.sample?'':practice(p)}${refs('overview')}`;
+}
+
+// Turns web addresses in text people typed into links. The text is escaped first.
+const linked=s=>e(s).replace(/https?:\/\/(?:(?!&(?:quot|#39|lt|gt);)\S)+/g,m=>{const u=m.replace(/[.,;:!?)\]]+$/,'');return `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>${m.slice(u.length)}`});
+function challengeView(p){
+  const t=T.info,item=x=>{const big=x.text.length>700,words=x.text.split(/\s+/).filter(Boolean).length;
+    return `<div class="card info"><h3>${e(x.title)}</h3>${big?`<p class="long">${e(x.text.slice(0,300).trim())}…</p><details><summary>Read all of it (${plural(words,'word')})</summary><div class="long">${linked(x.text)}</div></details>`:`<div class="long">${linked(x.text)}</div>`}${footer('info',x)}</div>`};
+  return `<div class="head" style="--c:#e6e8f5"><div class="wrap"><div><h1>${CH.t}</h1><p>Read what you have been asked to do, and add anything else you know about it before you start.</p></div></div></div>
+  <section><div class="wrap"><div class="tool"><div><h2>${e(p.name)}</h2><p class="brief">${e(p.challenge)||'No description yet.'}</p></div>${p.ro?'':`<button id="chedit" data-act="pedit" data-id="${e(p.id)}">Edit the description</button>`}</div></div></section>
+  <section><div class="wrap"><div class="tool"><div><h2>${t.t}</h2><p>${t.d} It is kept below the original challenge and does not replace it.</p></div><button id="add-info" class="go" data-act="add" data-k="info">Add information</button></div>
+  ${p.info.length?p.info.map(item).join(''):`<div class="empty"><h3>Nothing added yet</h3><p>${t.how[0]}</p></div>`}</div></section>
+  ${canSave?`<section id="download" class="noprint"><div class="wrap"><div class="tool" style="margin:0"><div><h2>Download the challenge</h2><p>A Word document with the challenge and everything added to it.</p></div><button id="word" data-act="word" data-h="challenge">Download Challenge (Word)</button></div></div></section>`:''}<section class="noprint"><div class="wrap row steps"><a class="push" href="#empathize"><b>Continue to Empathize</b></a></div></section>`}
+
+function footer(k,x,extra=''){return `<div class="foot">${extra}<span>${e(x.by)}</span><span class="push">${cbtn(k,x.id)}<button id="ed-${e(x.id)}" class="text" data-act="edit" data-k="${k}" data-id="${e(x.id)}" aria-label="Edit ${T[k].one}">Edit</button></span></div>`}
+/* Comments: one thread per card, phase or project. A thread is open until someone marks it done. */
+const talks=()=>!!TP&&(!!TP.className||TP.comments.length>0);
+const thread=(k,id)=>TP.comments.filter(c=>c.kind===k&&c.target===id);
+const isOpen=l=>l.some(c=>!c.done);
+function cbtn(k,id,txt='Comment'){
+  if(!talks())return '';const l=thread(k,id),o=isOpen(l);
+  return `<button id="co-${k}-${e(id)}" class="talk ${o?'open':''} ${T[k]?'text':''}" data-act="talk" data-k="${k}" data-id="${e(id)}">${l.length?plural(l.length,'comment')+(o?'':', done'):txt}</button>`}
+function about(k,id){
+  if(k==='project')return 'The whole project';if(k==='phase')return PH.find(h=>h.id===id)?.t+' phase';
+  const x=find(TP[k]||[],id),s=x&&(T[k].h?T[k].h(x,TP):x.text);return T[k].t+': '+(x?s:'a card that was deleted')}
+const said=l=>l.map(c=>`<div class="said ${c.teacher?'teacher':''}"><small><b>${e(c.by)}</b>${c.teacher?' (instructor)':''}, ${new Date(c.at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</small><p>${e(c.body)}</p>${c.mine?`<div><button class="text" data-act="cdrop" data-id="${e(c.id)}" aria-label="Delete your comment">Delete</button></div>`:''}</div>`).join('');
+function comments(){
+  const m=new Map();for(const c of TP.comments){const k=c.kind+'\n'+c.target;m.has(k)?m.get(k).push(c):m.set(k,[c])}
+  const l=[...m.values()].sort((a,b)=>isOpen(b)-isOpen(a)||Date.parse(b.at(-1).at)-Date.parse(a.at(-1).at)),n=l.filter(isOpen).length;
+  return `<section><div class="wrap"><div class="tool"><div><h1>Comments</h1><p>${n?plural(n,'open conversation')+'. Mark one as done when you have dealt with it.':'Nothing is waiting for an answer.'}</p></div>${cbtn('project','','Comment on the project')}</div>
+  ${l.length?`<div class="list">${l.map(x=>{const{kind:k,target:id}=x[0];return `<article class="card"><span class="tag ${isOpen(x)?'miss':'met'}">${isOpen(x)?'Open':'Done'}</span><h3>${e(about(k,id))}</h3><div class="thread">${said(x)}</div><div class="row"><button data-act="talk" data-k="${k}" data-id="${e(id)}">Reply</button><button data-act="cdone" data-k="${k}" data-id="${e(id)}" data-v="${isOpen(x)?1:''}">${isOpen(x)?'Mark as done':'Open again'}</button>${k==='phase'?`<a href="#${e(id)}">Go to it</a>`:T[k]?`<button class="text" data-act="tool" data-k="${k}">Go to it</button>`:''}</div></article>`}).join('')}</div>`:'<div class="empty"><h3>No comments yet</h3><p>Use the Comment button on any card, phase or the project itself.</p></div>'}</div></section>`}
+function talkBox(){const{k,id}=talking,l=thread(k,id);return `${said(l)||'<p class="soft">No comments yet.</p>'}${l.length?`<div><button data-act="cdone" data-k="${k}" data-id="${e(id)}" data-v="${isOpen(l)?1:''}">${isOpen(l)?'Mark as done':'Open again'}</button></div>`:''}`}
+let talking=null;
+function talk(k,id){
+  talking={k,id};
+  show(`<div class="stackd"><h2 id="dt">${e(about(k,id))}</h2><div id="thread" class="thread">${talkBox()}</div><form id="say"><label for="a-body">Add a comment<small>${TP.personal?(TP.ro?e(TP.tname):TP.instructor?e(TP.instructor):'Only you')+' can see it.':`The whole team${TP.instructor?' and '+(TP.ro?'you':e(TP.instructor)):''} can see it.`}</small><textarea id="a-body" name="body" maxlength="4000" required autofocus></textarea></label>${err}<div class="row"><button class="go">Post comment</button><button type="button" class="push" data-act="close">Close</button></div></form></div>`)}
+
+/* ---------- The developer's page ---------- */
+let adm=null;
+async function loadAdmin(){
+  const mine=adm={data:adm?.data,use:adm?.use,err:''};
+  try{const[d,u,s]=await Promise.all([C.overview(),C.usage().catch(()=>null),C.storage().catch(()=>null)]);if(adm===mine){mine.data=d;mine.use=u;room=s}}catch(x){mine.err=C.friendly(x)}
+  if(adm===mine&&route()==='admin')draw()}
+// How full the free plan is. Only the developer is told. Sizes are in millions of bytes, as Supabase counts them.
+// The 1 GB for files is shared by both apps in the Supabase account, so each watches its own half.
+let room=null;
+const mb=n=>{n/=1e6;return (n&&n<10?n.toFixed(1):Math.round(n).toLocaleString())+' MB'};
+const gauges=s=>[['The database','Text, tables and accounts',+s.database,500e6,mb],['Image storage','This app’s half of the 1 GB it shares with Product Design Studio',+s.bytes,500e6,mb],['The number of images','The app accepts no more than this',+s.images,+s.max_images,n=>n.toLocaleString()]]
+  .map(([t,d,used,max,f])=>({t,d,pct:used/max*100,of:f(used)+' of '+f(max)}));
+const pc=n=>n>0&&n<1?'under 1%':Math.floor(n)+'%';
+function roomText(){
+  const l=room&&C?.S.role.developer?gauges(room).filter(g=>g.pct>=75):[],x=$('room');x.hidden=!l.length;
+  if(l.length)x.firstElementChild.innerHTML=`${l.map(g=>`${g.t}: ${pc(g.pct)} of the limit used.`).join(' ')} ${route()==='admin'?'See Storage below.':'<a href="#admin">Open Site admin</a>'}`}
+async function loadRoom(){const u=C.S.user?.id;if(!C.S.role.developer)return;try{const s=await C.storage();if(C.S.user?.id===u){room=s;roomText()}}catch{}}
+function roomHtml(s,rows){
+  if(!s)return '<p class="gap">The storage numbers could not be loaded. Press Refresh to try again.</p>';
+  return `<p class="soft">If a limit is reached, people may not be able to save. You will see a warning at the top of the page from 75%.</p>
+  ${gauges(s).map(g=>`<div class="gauge"><b>${g.t}</b>: ${g.of} (${pc(g.pct)})${g.pct>=90?' <span class="gap">Nearly full</span>':g.pct>=75?' <span class="gap">Getting full</span>':''}<div aria-hidden="true"><i class="${g.pct>=90?'full':g.pct>=75?'high':''}" style="width:${Math.min(100,g.pct)}%"></i></div><small class="soft">${g.d}</small></div>`).join('')}
+  ${s.largest.length?`<h3 style="margin:22px 0 4px">Projects using the most image space</h3><p class="soft">Project names are not shown.</p>${rows(['Whose project','Images','Size'],s.largest.map(x=>`<tr><th scope="row">${e(x.who||'No name')}${x.solo?' <small>(working alone)</small>':''}${x.deleted?' <small>(deleted, not yet for good)</small>':''}</th><td>${+x.files}</td><td style="white-space:nowrap">${mb(+x.bytes)}</td></tr>`))}`:'<p>No images have been added yet.</p>'}
+  ${+s.left_files?`<p style="margin-top:12px">${plural(+s.left_files,'image')} (${mb(+s.left_bytes)}) belong to projects that no longer exist. <button id="aclear" class="text" data-act="aclear">Delete them</button></p>`:''}
+  <p style="margin-top:12px">Data sent and people connected at once are shown only on <a href="https://supabase.com/dashboard/org/_/usage" target="_blank" rel="noopener noreferrer">Supabase’s Usage page</a>.</p>`}
+// Counts and dates only. What teams wrote is never sent to this page.
+function usageHtml(u,rows){
+  if(!u)return '<p class="gap">The usage numbers could not be loaded. Press Refresh to try again.</p>';
+  const n=+u.projects,team=n-u.solo;
+  return `<p class="soft">Online work only. Visitors who don’t sign in, and projects kept on one device, are not counted. Your own work is.</p>
+  <p><b>${plural(n,'online project')}</b>${n?`: ${team} in teams and ${+u.solo} in people’s own accounts. ${+u.worked7} worked on in the last 7 days, and ${+u.worked30} in the last 30.`:' so far.'}</p>
+  <h3 style="margin:22px 0 8px">Week by week</h3>${rows(['Week starting','People who added something','New accounts','Projects started','Cards added'],u.weeks.map((w,i)=>`<tr><th scope="row">${nice(w.week)}${i?'':' <small>(this week so far)</small>'}</th><td>${+w.people}</td><td>${+w.accounts}</td><td>${+w.projects}</td><td>${+w.cards}</td></tr>`))}
+  <h3 style="margin:22px 0 4px">How far projects get</h3><p class="soft">A project counts for a phase once it has a card there. Cards supplied with a challenge are left out.</p>${rows(['Phase','Projects with work here','Cards'],[CH,...PH].map(h=>{const x=u.phases?.[h.id]||{projects:0,cards:0};return `<tr><th scope="row">${h.t}</th><td>${+x.projects} of ${n}</td><td>${+x.cards}</td></tr>`}))}`}
+function adminView(){
+  if(!adm)loadAdmin();const d=adm.data,rows=(h,l)=>`<div class="scroll"><table><thead><tr>${h.map(x=>`<th scope="col">${x}</th>`).join('')}</tr></thead><tbody>${l.join('')}</tbody></table></div>`;
+  const mail=a=>e(a.email)+(a.confirmed?'':' <span class="gap">(not confirmed)</span>'),asks=d?d.accounts.filter(a=>a.asked):[],live=d?d.teams.filter(t=>!t.removed):[],gone=d?d.teams.filter(t=>t.removed):[];
+  return `<section><div class="wrap"><div class="tool"><div><h1>Site admin</h1><p>Approve instructors, see who is using the site, and delete accounts, teams and projects. You can see the names of projects, but you can open only those of your own teams and classes.</p></div><div class="row"><button id="aload" data-act="aload">Refresh</button><button id="aclose" data-act="aclose">Close</button></div></div>
+  ${adm.err?`<p class="gap" role="alert">${e(adm.err)}</p>`:''}${!d?(adm.err?'':'<p>Loading…</p>'):`
+  <h2 style="margin:10px 0">Instructor requests</h2>${asks.length?`<div class="list">${asks.map(a=>`<div class="card"><h3>${e(a.name)}</h3><p>${mail(a)}</p><p class="soft">Anyone can type any name. Approve only an address you recognize.</p><div class="row"><button class="go" data-act="iset" data-id="${e(a.id)}" data-v="1">Approve</button><button data-act="iset" data-id="${e(a.id)}">Decline</button></div></div>`).join('')}</div>`:'<p>Nobody is waiting.</p>'}
+  <h2 id="usage" style="margin:34px 0 10px">Usage</h2>${usageHtml(adm.use,rows)}
+  <h2 id="storage" style="margin:34px 0 10px">Storage</h2>${roomHtml(room,rows)}
+  <h2 style="margin:34px 0 10px">Accounts (${d.accounts.length})</h2>${rows(['Name','Email','Role','Joined','Instructor access','Manage'],d.accounts.map(a=>`<tr><th scope="row">${e(a.name)}${a.title||a.org?`<br><small>${e([a.title,a.org].filter(Boolean).join(', '))}</small>`:''}</th><td>${mail(a)}</td><td>${[a.developer&&'Developer',a.instructor&&'Instructor',+a.leads&&'Team leader',+a.teams>+a.leads&&'Member'].filter(Boolean).join(', ')||'No team yet'}</td><td>${nice(day2(Date.parse(a.created)))}</td><td>${a.instructor?`<button class="text" data-act="iset" data-id="${e(a.id)}" data-sure="Remove? Their classes will pause.">Remove</button>`:`<button class="text" data-act="iset" data-id="${e(a.id)}" data-v="1" data-sure="Make them an instructor?">Make instructor</button>`}</td><td>${+a.own?`<button id="ao-${e(a.id)}" class="text" data-act="aproj" data-id="${e(a.id)}">Own projects (${+a.own})</button>`:''}${a.developer?'':`<button id="ax-${e(a.id)}" class="text" data-act="adel" data-id="${e(a.id)}" aria-label="Delete the account of ${e(a.name)}">Delete</button>`}</td></tr>`))}
+  <h2 style="margin:34px 0 10px">Classes (${d.classes.length})</h2>${d.classes.length?rows(['Class','Instructor','Teams','Status'],d.classes.map(k=>`<tr><th scope="row">${e(k.name)}</th><td>${e(k.instructor)}</td><td>${k.teams}</td><td>${k.active?'Active':'Paused'}</td></tr>`)):'<p>No classes yet.</p>'}
+  <h2 style="margin:34px 0 10px">Teams (${live.length})</h2>${live.length?rows(['Team','Team leader','People','Class','Projects','Last active','Manage'],live.map(t=>`<tr><th scope="row">${e(t.name)}</th><td>${e(t.leader)||'Nobody'}</td><td>${t.members}</td><td>${e(t.class)||'None'}</td><td>${+t.projects||0}</td><td>${t.last?nice(day2(Date.parse(t.last))):'No cards yet'}</td><td><button id="am-${e(t.id)}" class="text" data-act="aproj" data-id="${e(t.id)}" aria-label="Manage ${e(t.name)}">Manage</button></td></tr>`)):'<p>No teams yet.</p>'}
+  ${gone.length?`<h3 id="goneteams" style="margin:22px 0 4px">Deleted teams</h3><p class="soft">Hidden from everyone, and still using space until you delete them for good.</p><div>${gone.map(t=>`<div class="proj"><b>${e(t.name)}<br><small>Deleted ${nice(day2(Date.parse(t.removed)))}</small></b><button id="am-${e(t.id)}" data-act="aproj" data-id="${e(t.id)}" aria-label="Manage ${e(t.name)}">Manage</button></div>`).join('')}</div>`:''}`}</div></section>`}
+// One team, or one person's own projects: what is there, and what the developer can delete.
+async function adminBox(id){
+  const l=await C.projectsOf(id),t=find(adm?.data?.teams||[],id),a=find(adm?.data?.accounts||[],id);if(!t&&!a){dlg.close();return}
+  const about=p=>[plural(+p.cards,'card'),+p.images?plural(+p.images,'image'):'',p.last?'last changed '+nice(day2(Date.parse(p.last))):''].filter(Boolean).join(', '),off=!!t?.removed;
+  const row=p=>`<div class="proj"><b>${e(p.name)}<br><small>${about(p)}</small></b>${off?'':p.deleted?`<button data-act="aphide" data-h="${e(id)}" data-id="${e(p.id)}">Restore</button><button class="text" data-act="apdel" data-h="${e(id)}" data-id="${e(p.id)}">Delete for good</button>`:`<button class="text" data-act="aphide" data-v="1" data-h="${e(id)}" data-id="${e(p.id)}">Delete</button>`}</div>`,on=l.filter(p=>!p.deleted),del=l.filter(p=>p.deleted);
+  show(`<div class="stackd"><h2 id="dt">${t?e(t.name):`${e(a.name)}: own projects`}</h2>${off?'<p>This team is deleted. Nobody on it can see it.</p>':''}
+  <h3>Projects</h3>${on.length?`<div>${on.map(row).join('')}</div>`:`<p class="soft">${del.length?'None, apart from the deleted ones below.':'None.'}</p>`}
+  ${del.length?`<h3>Deleted projects</h3>${off?'':`<p class="soft">${t?'Anyone on the team':'Their owner'} can restore these too, until you delete them for good.</p>`}<div>${del.map(row).join('')}</div>`:''}
+  ${t?`<h3>The whole team</h3>${off?'<p class="soft">Deleting it for good also deletes its projects, comments and images. That can’t be undone. Its members keep their accounts.</p><div class="row"><button data-act="athide" data-id="'+e(id)+'">Restore the team</button><button class="text" data-act="atdel" data-id="'+e(id)+'">Delete for good</button></div>':'<p class="soft">Everyone on it loses access to its projects. You can restore it later.</p><div><button data-act="athide" data-v="1" data-id="'+e(id)+'">Delete this team</button></div>'}`:''}
+  ${err}<div class="row"><button class="push" data-act="close">Close</button></div></div>`)}
+function accountBox(id){
+  const a=find(adm?.data?.accounts||[],id);if(!a)return;
+  const l=[+a.own&&`${+a.own===1?'The project':`All ${+a.own} projects`} they made on their own will be deleted, with any images.`,+a.teams&&`${+a.teams===1?'Their team keeps':`Their ${+a.teams} teams keep`} the cards they added, without their name.`,+a.leads&&`They lead ${plural(+a.leads,'team')}. Whoever has been on each team longest becomes its leader.`,+a.classes&&`${+a.classes===1?'The class':`All ${+a.classes} classes`} they teach will be deleted. Those teams keep their work.`].filter(Boolean);
+  show(`<form id="adel" data-id="${e(id)}"><h2 id="dt">Delete the account of ${e(a.name)}?</h2><p>This can’t be undone.</p>${l.length?`<ul class="ask">${l.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}<label for="a-addr">To confirm, type their email address<small>${e(a.email)}</small><input id="a-addr" name="addr" type="text" inputmode="email" required autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>${err}<div class="row"><button class="go">Delete account</button><button type="button" data-act="close">Cancel</button></div></form>`)}
+// Clears the images of whatever was just deleted for good. The rest is already done, so a problem here is only reported.
+async function afterDelete(msg){let bad='';try{await C.clearImages()}catch(x){bad=' Its images are still there: use Delete them under Storage.'}await loadAdmin();toast(msg+bad)}
+
+/* ---------- The instructor's class page ---------- */
+let cls=null;
+async function loadClass(id){
+  const mine=cls={id,rows:cls?.id===id?cls.rows:null,err:''};
+  try{await C.loadTeams();const rows=(await C.classData(id)).map(r=>({...r,p:clean(r.raw)}));if(cls===mine)mine.rows=rows}
+  catch(x){mine.err=C.friendly(x)}
+  if(cls===mine&&(route()==='class'))draw()}
+function classView(id){
+  const k=find(C.S.classes,id);if(cls?.id!==id)loadClass(id);
+  const row=(t,r)=>`<tr><th scope="row">${e(t.name)}<br><small>${r?r.counts.map(c=>e(c[0])+' '+c[1]).join(', '):e(t.members.map(m=>m.name).join(', '))}</small></th>
+    ${r?`<td><button data-act="topen" data-id="${e(r.id)}">Open ${e(r.p.name)}</button></td>${PH.map(h=>{const d=h.ck.map(c=>c[2](r.p)),n=d.filter(Boolean).length;return `<td><div class="dots">${d.map((_,i)=>`<u class="${i<n?'on':''}"></u>`).join('')}</div><small>${n} of ${d.length}</small></td>`}).join('')}<td>${r.last?nice(day2(r.last)):'No cards yet'}</td><td>${r.open||'None'}</td>`:`<td colspan="9">${cls.rows?'No project yet':'Loading…'}</td>`}
+    <td><button class="text" data-act="kout" data-id="${e(t.id)}">Remove</button></td></tr>`;
+  return `<section><div class="wrap"><div class="tool"><div><h1>${e(k.name)}</h1><p>${plural(k.teams.length,'team')}. You can read their work and comment on it, but not change it.</p></div><button id="kload" data-act="kload" data-id="${e(id)}">Refresh</button></div>
+  <div class="team"><p>Give teams this class code: <b>${e(k.code)}</b></p><p class="soft">Each team’s leader enters it under Projects, Team settings. A student working alone enters it under Projects, Settings. Don’t confuse it with a team’s own join code.</p><div class="row"><button data-act="kcopy" data-id="${e(id)}">Copy instructions for teams</button><button data-act="kcode" data-id="${e(id)}">Make a new code</button><button class="text push" data-act="kdel" data-id="${e(id)}">Delete class</button></div></div>
+  ${cls.err?`<p class="gap" role="alert" style="margin-top:18px">${e(cls.err)}</p>`:''}
+  ${k.teams.length?`<div class="scroll" style="margin-top:22px"><table class="class"><thead><tr><th scope="col">Team</th><th scope="col">Project</th>${PH.map(h=>`<th scope="col">${h.t}</th>`).join('')}<th scope="col">Last change</th><th scope="col">Open comments</th><th scope="col"><span class="soft">Class</span></th></tr></thead><tbody>${k.teams.map(t=>{const l=(cls.rows||[]).filter(r=>r.tid===t.id);return l.length?l.map(r=>row(t,r)).join(''):row(t)}).join('')}</tbody></table></div><p class="soft" style="margin-top:14px">Phase columns count finished checklist steps. The number after each name is how many cards that person added. It says nothing about quality, or work done outside the app.</p>`:'<div class="empty" style="margin-top:22px"><h3>No teams yet</h3><p>Teams appear here when their leader enters the class code.</p></div>'}</div></section>`}
+const day2=ms=>{const d=new Date(ms);return[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
+// Images on an idea. They live in private storage, so each one is fetched and then dropped into place.
+const picIn=id=>{const s=C.pic(id);return s.url?`<img src="${s.url}" alt="">`:`<span>${s.bad?'Image not available':'Loading image…'}</span>`};
+const pictures=(x,p)=>`${x.pics.length?`<div class="pics">${x.pics.map((id,i)=>`<button id="pi-${e(id)}" data-act="pic" data-id="${e(x.id)}" data-n="${e(id)}" data-pic="${e(id)}" aria-label="Open image ${i+1} of ${x.pics.length} for: ${e(x.text)}">${picIn(id)}</button>`).join('')}</div>`:''}${!p.ro&&x.pics.length<PICS?`<div><button id="pa-${e(x.id)}" class="text" data-act="picadd" data-id="${e(x.id)}" aria-label="Add an image to: ${e(x.text)}">Add image</button></div>`:''}`;
+function note(k,x,c,p){
+  const n=k==='ideas'&&find(p.needs,x.need),on=k==='ideas'&&x.votes.includes(myKey());
+  return `<div class="note" style="--c:${c}"><p>${e(x.text)}</p>${k==='ideas'&&TP?pictures(x,p):''}${n?`<small>For: ${e(n.user)}</small>`:''}${k==='ideas'&&x.stage==='Concept'?`<small><b>${p.chosen===x.id?'Chosen concept':'Concept'}</b></small>`:''}${footer(k,x,k==='ideas'?`<button id="vo-${e(x.id)}" data-act="vote" data-id="${e(x.id)}" aria-pressed="${on}" aria-label="Vote, ${plural(x.votes.length,'vote')} so far">${plural(x.votes.length,'vote')}</button>`:'')}</div>`}
+function card(k,x,p,title,skip){const t=T[k],g=t.tag?.(x);
+  return `<div class="card">${g?`<span class="tag ${g[1]||''}">${e(g[0])}</span>`:''}<h3>${e(title||t.h(x,p))}</h3><dl>${t.b(x,p).filter(b=>b[1]&&!skip?.includes(b[0])).map(b=>`<div><dt>${b[0]}</dt><dd>${e(b[1])}</dd></div>`).join('')}</dl>${footer(k,x)}</div>`}
+
+let prompt=0;
+function toolView(k,p,ph){
+  const t=T[k],l=t.sort?[...p[k]].sort(t.sort):p[k];
+  if(k==='pugh')return pugh(p);if(k==='n2r')return needsTable(p);if(k==='tests')return testView(p);
+  const add=`<button id="add-${k}" class="go" data-act="add" data-k="${k}">Add ${/^[aeiou]/.test(t.one)?'an':'a'} ${t.one}</button>`;
+  let body;
+  if(t.board)body=`<div class="board">${t.board.map((g,i)=>`<div><h3>${g}</h3><div class="notes">${l.filter(x=>x.group===g).map(x=>note(k,x,ph.c,p)).join('')}</div><button id="add-${k}-${i}" data-act="add" data-k="${k}" data-g="${g}">Add a note</button></div>`).join('')}</div>`;
+  else if(!l.length)body=`<div class="empty"><h3>Nothing here yet</h3><p>${t.how[0]}</p></div>`;
+  else if(k==='ideas')body=`<div class="notes">${[...l].sort((a,b)=>(b.stage==='Concept')-(a.stage==='Concept')).map(x=>note(k,x,x.stage==='Concept'?'#ffe14d':ph.c,p)).join('')}</div>`;
+  else body=`<div class="list">${l.map(x=>card(k,x,p)).join('')}</div>`;
+  const hs=p.needs.map(n=>n.hmw).filter(Boolean),pr=[...hs,...PROMPTS];
+  return `<div class="tool"><div><h2>${t.t}</h2><p>${t.d}</p></div>${t.board?'':add}</div>
+  <details ${l.length?'':'open'}><summary>How to use this tool</summary><ol>${t.how.map(h=>`<li>${h}</li>`).join('')}</ol></details>
+  ${k==='ideas'?`<div class="prompt"><p>${e(pr[prompt%pr.length])}</p><button id="prompt" data-act="prompt">Another prompt</button></div>`:''}
+  ${k==='builds'&&l.length?`<p style="margin-bottom:16px"><b>Spent so far: $${l.reduce((s,x)=>s+(+x.cost||0),0).toFixed(2)}</b></p>`:''}${body}`;
+}
+/* Needs beside their requirements, for the Define page and its Word document. The last group holds requirements with no need. */
+function pairs(p){
+  const no=p.reqs.map((r,i)=>['R'+(i+1),r]),g=p.needs.map((n,i)=>({no:'N'+(i+1),n,rs:no.filter(x=>x[1].needs.includes(n.id))}));
+  const left=no.filter(x=>!links(p.needs,x[1].needs).length);return left.length?[...g,{no:'',rs:left}]:g}
+function needsTable(p){
+  const g=pairs(p),none='<span class="gap">Not set</span>';
+  return `<div class="tool"><div><h2>${T.n2r.t}</h2><p>${T.n2r.d}</p></div></div>${!g.length?`<div class="empty"><h3>Start with a need</h3><p>Write needs first, then requirements that answer them.</p>${goBtn('needs','Write a need','go')}</div>`:`<div class="scroll"><table class="n2r"><thead><tr>${['Need','Requirement','Measured by','Target','Priority'].map(x=>`<th scope="col">${x}</th>`).join('')}<th scope="col"><span class="soft">Change</span></th></tr></thead>
+  ${g.map(({no,n,rs})=>`<tbody>${(rs.length?rs:[null]).map((x,i)=>`<tr>${i?'':`<th scope="rowgroup" rowspan="${rs.length||1}">${n?`<small>${no}</small><br>${e(sentence(n))}`:'<span class="gap">No need linked</span>'}</th>`}${x?`<td><small>${x[0]}</small><br>${e(x[1].name)}</td><td>${e(x[1].metric)||none}</td><td>${e(x[1].target)||none}</td><td>${e(x[1].priority)}</td><td><button id="nr-${no}-${x[0]}" class="text" data-act="edit" data-k="reqs" data-id="${e(x[1].id)}" aria-label="Edit requirement ${x[0]}">Edit</button></td>`:`<td colspan="4"><span class="gap">No requirement yet</span></td><td><button id="nr-${no}" data-act="add" data-k="reqs" data-n="${e(n.id)}" aria-label="Add a requirement for ${no}">Add one</button></td>`}</tr>`).join('')}</tbody>`).join('')}</table></div>
+  <p class="soft" style="margin-top:14px">A requirement that answers more than one need appears once under each, with the same number.</p>`}`}
+/* Every requirement with its own tests, newest first. Tests whose requirement was deleted come last. */
+const testsOf=(p,id)=>p.tests.map((t,i)=>[t,i]).filter(a=>a[0].req===id).sort((a,b)=>b[0].date.localeCompare(a[0].date)||b[1]-a[1]).map(a=>a[0]);
+function testView(p){
+  const t=T.tests,lost=p.tests.filter(x=>!find(p.reqs,x.req)),n=p.reqs.filter(r=>latest(p,r.id)).length,list=l=>`<div class="list">${l.map(x=>card('tests',x,p,x.result||'No measurement recorded',['Measured','Target'])).join('')}</div>`;
+  return `<div class="tool"><div><h2>${t.t}</h2><p>${t.d}</p></div></div>
+  <details ${p.tests.length?'':'open'}><summary>How to use this tool</summary><ol>${t.how.map(x=>`<li>${x}</li>`).join('')}</ol></details>
+  ${p.reqs.length?`<p id="tested"><b>${n} of ${plural(p.reqs.length,'requirement')} tested</b></p>${p.reqs.map((r,i)=>{const l=testsOf(p,r.id),v=l[0]?.verdict;
+    return `<div class="rq"><div class="tool"><div>${v?`<span class="tag ${v==='Met'?'met':'miss'}">${e(v)}</span>`:'<span class="gap">Not tested yet</span>'}<h3>R${i+1}. ${e(r.name)}</h3><p>${e(r.priority)}. Target: ${r.target?e(r.target):'<span class="gap">not set</span>'}${r.metric?`. Measured by: ${e(r.metric)}`:''}</p></div><button id="tr-${e(r.id)}" class="${l.length?'':'go'}" data-act="add" data-k="tests" data-r="${e(r.id)}" aria-label="${l.length?'Test again':'Add a test'}: R${i+1}, ${e(r.name)}">${l.length?'Test again':'Add a test'}</button></div>${l.length?list(l):''}</div>`}).join('')}`
+    :`<div class="empty"><h3>Write requirements first</h3><p>Each requirement you write on the Define page appears here, ready to test.</p>${goBtn('reqs','Write a requirement','go')}</div>`}
+  ${lost.length?`<div class="rq"><h3>Tests of deleted requirements</h3><p style="margin:4px 0 14px">Edit a test to link it to another requirement.</p>${list(lost)}</div>`:''}`}
+function pugh(p){
+  const c=concepts(p),t=T.pugh,head=`<div class="tool"><div><h2>${t.t}</h2><p>${t.d}</p></div></div>`;
+  if(c.length<2||!p.reqs.length)return head+`<div class="empty"><h3>You need two concepts and a requirement first</h3><p>You have ${plural(c.length,'concept')} and ${plural(p.reqs.length,'requirement')}. Edit an idea and set its stage to "Concept" to bring it here.</p>${goBtn('ideas','Open the idea wall','go')} ${goBtn('reqs','Open requirements')}</div>`;
+  const base=find(c,p.datum)||c[0],done=x=>x===base||p.reqs.every(r=>(r.id+'|'+x.id) in p.pugh);
+  return head+`<details><summary>How to use this tool</summary><ol><li>Choose a baseline, usually what people use today.</li><li>Score one requirement at a time across all concepts, not one concept at a time.</li><li>Totals are weighted by priority: Must 3, Should 2, Could 1. Use them to start a discussion, not to end it.</li></ol></details>
+  <label style="display:block;max-width:440px;margin-bottom:18px"><b>Baseline</b><select id="datum" data-set="datum">${c.map(x=>`<option value="${e(x.id)}" ${x===base?'selected':''}>${e(x.text)}</option>`).join('')}</select></label>
+  <div class="scroll"><table class="pugh"><thead><tr><th scope="col">Requirement</th>${c.map(x=>`<th scope="col">${e(x.text)}</th>`).join('')}</tr></thead><tbody>${p.reqs.map((r,i)=>`<tr><th scope="row">${e(r.name)}<br><small>${r.priority}, weight ${W[r.priority]}</small></th>${c.map((x,j)=>{const v=p.pugh[r.id+'|'+x.id];return x===base?'<td>Baseline</td>':`<td><select id="pg-${i}-${j}" data-cell="${e(r.id+'|'+x.id)}" aria-label="${e(x.text+', '+r.name)}">${[['','Not scored'],[1,'Better'],[0,'Same'],[-1,'Worse']].map(o=>`<option value="${o[0]}" ${String(v??'')===String(o[0])?'selected':''}>${o[1]}</option>`).join('')}</select></td>`}).join('')}</tr>`).join('')}</tbody>
+  <tfoot><tr><th scope="row">Weighted total</th>${c.map(x=>{const s=x===base?0:score(p,x);return `<td>${s>0?'+'+s:s<0?'−'+-s:0}${done(x)?'':'<br><small>Not finished</small>'}</td>`}).join('')}</tr>
+  <tr><th scope="row">Your choice</th>${c.map(x=>`<td><button id="ch-${e(x.id)}" class="${p.chosen===x.id?'go':''}" data-act="choose" data-id="${e(x.id)}" aria-pressed="${p.chosen===x.id}">${p.chosen===x.id?'Chosen':'Choose'}</button></td>`).join('')}</tr></tfoot></table></div>
+  <label style="display:block;max-width:680px;margin-top:20px"><b>Why did you choose it?</b><textarea id="why" data-set="why" placeholder="Explain it in a sentence or two, especially if it did not have the highest total.">${e(p.why)}</textarea></label>`;
+}
+/* Credit for the methods. Each is [what it covers, citation, link]. Every one was checked against the source or a library record. */
+const CITE={
+ guide:['Hasso Plattner Institute of Design at Stanford. (2010). <i>An introduction to design thinking: Process guide</i>. Stanford University.','https://web.stanford.edu/~mshanks/MichaelShanks/files/509554.pdf'],
+ bootleg:['Hasso Plattner Institute of Design at Stanford. (2010). <i>Bootcamp bootleg</i>. Stanford University. Updated in 2018 as the <i>Design thinking bootleg</i>.','https://dschool.stanford.edu/resources/design-thinking-bootleg'],
+ nng:['Gibbons, S. (2016, July 31). <i>Design thinking 101</i>. Nielsen Norman Group.','https://www.nngroup.com/articles/design-thinking/'],
+ brown:['Brown, T. (2008). Design thinking. <i>Harvard Business Review, 86</i>(6), 84–92.','https://hbr.org/2008/06/design-thinking'],
+ game:['Gray, D., Brown, S., & Macanufo, J. (2010). <i>Gamestorming: A playbook for innovators, rulebreakers, and changemakers</i>. O’Reilly Media.','https://gamestorming.com/empathy-mapping/'],
+ berger:['Berger, W. (2012, September). The secret phrase top innovators use. <i>Harvard Business Review</i>.','https://hbr.org/2012/09/the-secret-phrase-top-innovato'],
+ ulrich:['Ulrich, K. T., Eppinger, S. D., & Yang, M. C. (2020). <i>Product design and development</i> (7th ed.). McGraw-Hill.','https://www.mheducation.com/highered/product/product-design-development-ulrich-eppinger/M9781260043655.html'],
+ clegg:['Clegg, D., & Barker, R. (1994). <i>CASE method fast-track: A RAD approach</i>. Addison-Wesley.'],
+ osborn:['Osborn, A. F. (1953). <i>Applied imagination</i>. Charles Scribner’s Sons.'],
+ eberle:['Eberle, R. F. (1971). <i>Scamper: Games for imagination development</i>. D.O.K. Publishers.'],
+ pugh81:['Pugh, S. (1981). Concept selection: A method that works. In V. Hubka (Ed.), <i>Review of design methodology: Proceedings of the International Conference on Engineering Design</i> (pp. 497–506). Heurista.'],
+ pugh91:['Pugh, S. (1991). <i>Total design: Integrated methods for successful product engineering</i>. Addison-Wesley.'],
+ houde:['Houde, S., & Hill, C. (1997). What do prototypes prototype? In M. Helander, T. K. Landauer, & P. Prabhu (Eds.), <i>Handbook of human-computer interaction</i> (2nd ed., pp. 367–381). Elsevier.','https://doi.org/10.1016/B978-044481862-1.50082-0'],
+ mil:['U.S. Department of Defense. (1949). <i>Procedures for performing a failure mode, effects and criticality analysis</i> (MIL-P-1629).'],
+ aiag:['Automotive Industry Action Group & Verband der Automobilindustrie. (2019). <i>AIAG & VDA FMEA handbook</i>.','https://aiag.org/FMEA'],
+ cfr:['Safety Standard for Bicycle Helmets, 16 C.F.R. § 1203 (1998).','https://www.law.cornell.edu/cfr/text/16/part-1203'],
+ cpsc:['U.S. Consumer Product Safety Commission. (n.d.). <i>Bicycle helmets business guidance</i>.','https://www.cpsc.gov/Business--Manufacturing/Business-Education/Business-Guidance/Bicycle-Helmets'],
+ bhsi:['Bicycle Helmet Safety Institute. (2026). <i>Bicycle helmet standards</i>.','https://helmets.org/standards/'],
+ cen:['European Committee for Standardization. (2012). <i>Helmets for pedal cyclists and for users of skateboards and roller skates</i> (EN 1078:2012+A1:2012).','https://standards.iteh.ai/catalog/standards/cen/85e82d31-7c72-4b4a-b427-7d5c6a89713d/en-1078-2012a1-2012'],
+ accc:['Australian Competition and Consumer Commission. (n.d.). <i>Bicycle helmets mandatory standard</i>.','https://www.productsafety.gov.au/business/search-mandatory-standards/bicycle-helmets-mandatory-standard']};
+const HELMET=[['The US helmet law','cfr'],['The US tests, limits, labels and records in plain language','cpsc'],['How US, voluntary and other countries’ standards compare','bhsi'],['The European standard','cen'],['Australia’s mandatory standard','accc']];
+const REFS={
+ overview:[['The six phases','nng'],['The first five phases, and going back between them','guide'],['Design thinking in business and engineering','brown']],
+ empathize:[['The Empathize phase','guide'],['Interview notes: asking for stories and asking why','bootleg'],['Empathy map, developed by Dave Gray at XPLANE','game'],['Empathy map with Says, Thinks, Does and Feels','bootleg']],
+ define:[['The Define phase','guide'],['Need statement: who needs what, and why','bootleg'],['“How might we” questions, traced to Min Basadur at Procter & Gamble','berger'],['Requirements with a measure and a target, each linked to a need','ulrich'],['Must, Should and Could priorities (MoSCoW), by Dai Clegg','clegg']],
+ ideate:[['The Ideate phase','guide'],['Brainstorming, and holding back judgment','osborn'],['Idea prompts: seven of the ten follow SCAMPER, which builds on Osborn’s questions','eberle'],['Concept comparison, by Stuart Pugh','pugh81'],['More on the Pugh method','pugh91']],
+ prototype:[['The Prototype phase, and one question for each prototype','guide'],['Matching a prototype to the question it answers','houde']],
+ test:[['The Test phase, and returning to earlier phases','guide'],['Feedback grid','bootleg'],['Testing against measurable requirements','ulrich']],
+ implement:[['The Implement phase','nng'],['Risks: failure mode and effects analysis (FMEA)','mil'],['FMEA today. This handbook replaces the priority number used here with an action priority rating','aiag']]};
+const NOTE={ideate:'The original source of voting with dots or marks is not known. The 3, 2, 1 weights in the concept comparison are this app’s own choice.',overview:'This app is independent. The people and organizations credited here have not reviewed or endorsed it.'};
+const credits=(k,p)=>[...REFS[k],...(k==='define'&&p&&kit(p)?HELMET:[])];
+function refs(k,p){return `<section id="refs"><div class="wrap"><h2>References</h2><p class="soft" style="margin-top:6px">${k==='overview'?'Where this process comes from. Each phase lists the sources for its own tools.':'Credit for the methods on this page.'}</p>
+  <ul class="refs">${credits(k,p).map(([what,c])=>`<li><b>${what.replace(/&/g,'&amp;')}</b>${CITE[c][0].replace(/ & /g,' &amp; ')}${CITE[c][1]?` <a href="${CITE[c][1]}" target="_blank" rel="noopener">${CITE[c][1].includes('doi.org')?'Open the DOI':'Open the source'}</a>`:''}</li>`).join('')}</ul>${NOTE[k]?`<p class="soft" style="margin-top:14px">${NOTE[k]}</p>`:''}</div></section>`}
+
+function phase(h,p){
+  const k=h.tools.includes(tabs[h.id])?tabs[h.id]:h.tools[0],i=PH.indexOf(h),nx=PH[i+1];
+  return `<div class="head" style="--c:${h.c}"><div class="wrap"><div><h1>${h.t}</h1><p>${h.d}</p></div><div><h3 style="margin-bottom:8px">Before you move on</h3><ul class="checks">${h.ck.map(c=>`<li>${tick(c[2](p))}<span>${c[0]}</span></li>`).join('')}</ul></div></div></div>
+  <section><div class="wrap"><div class="tabs">${h.tools.map(t=>`<button id="tab-${t}" data-act="tool" data-k="${t}" aria-pressed="${t===k}">${T[t].t}</button>`).join('')}<span class="push">${cbtn('phase',h.id,'Comment on this phase')}</span></div>${toolView(k,p,h)}</div></section>
+  ${kitView(h.id,p)}${canSave?`<section id="download" class="noprint"><div class="wrap"><div class="tool" style="margin:0"><div><h2>Download this phase</h2><p>A Word document with everything recorded in ${h.t}, and the references below.</p></div><button id="word" data-act="word" data-h="${h.id}">Download ${h.t} (Word)</button></div></div></section>`:''}${refs(h.id,p)}<section class="noprint"><div class="wrap row steps">${i?`<a href="#${PH[i-1].id}">Back to ${PH[i-1].t}</a>`:'<a href="#challenge">Back to Challenge</a>'}<a class="push" href="#${nx?nx.id:'report'}"><b>${nx?'Continue to '+nx.t:'Open the report'}</b></a></div></section>`;
+}
+function gaps(p){const g=[];
+  const add=(n,one,many)=>n&&g.push(n+' '+(n===1?one:many));
+  add(p.needs.filter(n=>!links(p.interviews,n.evidence).length).length,'need has no evidence','needs have no evidence');
+  add(p.needs.filter(n=>!p.reqs.some(r=>r.needs.includes(n.id))).length,'need has no requirement','needs have no requirement');
+  add(p.reqs.filter(r=>!links(p.needs,r.needs).length).length,'requirement answers no need','requirements answer no need');
+  add(p.reqs.filter(r=>!latest(p,r.id)).length,'requirement is untested','requirements are untested');
+  return g}
+function reqBox(r,p){const t=latest(p,r.id),pr=t&&find(p.protos,t.proto),id=pr&&find(p.ideas,pr.idea);
+  return `<div class="req"><b>${e(r.name)}</b><span>${e(r.target)||'<span class="gap">No target yet</span>'}</span>${t?`<span class="tag ${t.verdict==='Met'?'met':'miss'}">${e(t.verdict)}</span><small>${[t.result,pr&&'tested on '+pr.name,id&&'concept: '+id.text].filter(Boolean).map(e).join(', ')}</small>`:'<span class="gap">Not tested yet</span>'}</div>`}
+function trace(p){
+  const g=gaps(p),orphan=p.reqs.filter(r=>!links(p.needs,r.needs).length);
+  return `<section><div class="wrap"><h1>From quote to result</h1><p style="margin:12px 0 24px">Follow each need from the person who told you about it to the test that shows you met it. ${p.needs.length?(g.length?`<span class="gap">To fix: ${g.join(', ')}.</span>`:'Every link is in place.'):''}</p>
+  ${p.needs.length?p.needs.map(n=>{const ev=links(p.interviews,n.evidence),rs=p.reqs.filter(r=>r.needs.includes(n.id));return `<div class="trace"><div><h3>What we heard</h3>${ev.map(i=>`<div class="note" style="--c:#ffe14d;padding-bottom:12px"><p>${e(i.quote||i.saw||'No quote recorded')}</p><small>${e(i.who)}</small></div>`).join('')||'<span class="gap">No evidence linked yet</span>'}</div><div><h3>The need</h3><p class="need">${e(sentence(n))}</p></div><div><h3>Requirements and latest tests</h3>${rs.map(r=>reqBox(r,p)).join('')||`<span class="gap">No requirement yet</span><div>${goBtn('reqs','Open requirements')}</div>`}</div></div>`}).join(''):`<div class="empty"><h3>Start with a need</h3><p>This page fills itself in as you add interviews, needs, requirements and tests.</p>${goBtn('needs','Write a need','go')}</div>`}
+  ${orphan.length?`<div class="trace"><div><h3>Requirements with no need behind them</h3></div><div></div><div>${orphan.map(r=>reqBox(r,p)).join('')}</div></div>`:''}</div></section>`;
+}
+function report(p){
+  const none='<p>Nothing recorded yet.</p>',tbl=(h,r)=>r.length?`<div class="scroll"><table><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${r.map(c=>`<tr>${c.map(x=>`<td>${e(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:none;
+  const ul=a=>a.length?`<ul>${a.map(x=>`<li>${x}</li>`).join('')}</ul>`:none,c=concepts(p),ch=find(p.ideas,p.chosen),base=find(c,p.datum)||c[0];
+  return `<h1>${e(p.name)}</h1><p style="margin-top:12px">${e(p.challenge)}</p>${p.info.length?`<p>Added to the challenge: ${e(p.info.map(x=>x.title).join('; '))}</p>`:''}<p>Team: ${e(p.team.join(', '))}</p>
+  <h2>Users and needs</h2>${ul(p.interviews.map(i=>`<b>${e(i.who)}.</b> ${i.quote?'“'+e(i.quote)+'” ':''}${e(i.saw)}`))}
+  <h3>Needs</h3>${ul(p.needs.map(n=>`${e(sentence(n))}. Evidence: ${e(links(p.interviews,n.evidence).map(i=>i.who).join('; ')||'none linked')}.`))}
+  <h2>Requirements</h2>${tbl(['Requirement','Measured by','Target','Priority','Latest result'],p.reqs.map(r=>{const t=latest(p,r.id);return[r.name,r.metric,r.target,r.priority,t?t.verdict+(t.result?': '+t.result:''):'Not tested']}))}
+  <h2>Concepts</h2><p>The team recorded ${plural(p.ideas.length,'idea')} and compared ${plural(c.length,'concept')}${base?` against a baseline: ${e(base.text)}`:''}.</p>${tbl(['Concept','Weighted total'],c.map(x=>[x.text,x===base?'Baseline':score(p,x)+(p.reqs.every(r=>(r.id+'|'+x.id) in p.pugh)?'':' (not finished)')]))}${ch?`<p style="margin-top:12px"><b>Chosen: ${e(ch.text)}.</b> ${e(p.why)}</p>`:''}
+  <h2>Prototypes</h2>${tbl(['Prototype','Type','Question','What we learned'],p.protos.map(x=>[x.name,x.fidelity,x.question,x.learned||'Not written yet']))}
+  <h2>Tests</h2>${tbl(['Date','Requirement','Method','Measured','Result'],[...p.tests].sort((a,b)=>a.date.localeCompare(b.date)).map(t=>[nice(t.date),find(p.reqs,t.req)?.name||'',t.method,t.result,t.verdict]))}
+  <h3>User feedback</h3>${ul(p.feedback.map(f=>`<b>${e(f.group)}:</b> ${e(f.text)}`))}
+  <h2>Changes of course</h2>${ul(p.loops.map(l=>`<b>${e(l.from)} back to ${e(l.to)}.</b> ${e(l.learned)} ${e(l.change)}`))}
+  <h2>Risks</h2>${tbl(['Risk','Effect','Priority number','Action'],[...p.risks].sort(T.risks.sort).map(r=>[r.failure,r.effect,rpn(r),r.action||'None yet']))}
+  <h2>Remaining work</h2>${tbl(['Task','Owner','Due','Status'],[...p.actions].sort(T.actions.sort).filter(a=>a.status!=='Done').map(a=>[a.task,a.owner||'Nobody yet',nice(a.due)||'No date yet',a.status]))}`;
+}
+function reportView(p){
+  const n={};p.team.forEach(t=>n[t]=0);LISTS.forEach(k=>p[k].forEach(x=>{if(x.by&&!given(x))n[x.by]=(n[x.by]||0)+1}));const mx=Math.max(1,...Object.values(n));
+  return `<section class="noprint"><div class="wrap"><div class="tool" style="margin:0"><div><h2>Draft report</h2><p>Built from what the team has recorded. Copy it into Word or Google Docs and write the story around it.</p></div><div class="row"><button id="copyr" class="go" data-act="copyr">Copy the report</button>${canSave?'<button id="saver" data-act="saver">Download it</button>':''}</div></div></div></section>
+  <section><div class="wrap"><article class="report" id="rep">${report(p)}</article></div></section>
+  <section class="noprint"><div class="wrap"><h2>Entries by team member</h2><p style="margin:6px 0 14px">This counts who added each entry. It says nothing about quality, or work done outside the app.</p>${Object.entries(n).map(([k,v])=>`<div class="who"><span>${e(k)}</span><div style="width:${v/mx*100}%"></div><b>${v}</b></div>`).join('')}</div></section>`;
+}
+function draw(){
+  const p=cur(),r=route(),f=document.activeElement?.id;if(!TP)db.cur=p.id;later=false;
+  $('mel').hidden=!!TP;$('acct').hidden=!C;$('acct').textContent=C?.S.user?C.S.name||'Account':'Sign in';syncText();roomText();
+  const inClass=r==='class'||r==='admin';document.querySelector('nav').hidden=inClass;$('projects').textContent=inClass?'Projects':'Projects: '+p.name;$('projects').setAttribute('aria-label',inClass?'Projects':'Projects. Current project: '+p.name);
+  $('undo').disabled=!(TP?tundo:undo).length;
+  $('me').innerHTML=p.team.map(t=>`<option ${t===me()?'selected':''}>${e(t)}</option>`).join('');
+  $('nav').innerHTML=[['overview','Challenge'],...PH.map(h=>[h.id,h.t]),['trace','Trace'],['report','Report'],...(talks()?[['comments','Comments'+(n=>n?` (${n})`:'')(new Set(p.comments.filter(c=>!c.done).map(c=>c.kind+'\n'+c.target)).size)]]:[])].map(n=>`<a id="nav-${n[0]}" href="#${n[0]}" ${n[0]===(r==='challenge'?'overview':r)?'aria-current="page"':''}>${n[1]}</a>`).join('');
+  $('main').innerHTML=r==='admin'?adminView():inClass?classView(location.hash.slice(7)):r==='comments'?comments():r==='overview'?home(p):r==='challenge'?challengeView(p):r==='trace'?trace(p):r==='report'?reportView(p):phase(PH.find(h=>h.id===r),p);
+  if(p.ro&&!inClass){for(const b of $('main').querySelectorAll('[data-act=add],[data-act=edit]'))b.remove();for(const b of $('main').querySelectorAll('[data-act=vote],[data-act=choose],[data-set],[data-cell]'))b.disabled=true}
+  if(f&&!dlg.open)$(f)?.focus({preventScroll:true});
+}
+function open(k){if(k==='info'){location.hash='challenge';return}const h=PH.find(x=>x.tools.includes(k));tabs[h.id]=k;if(route()===h.id)draw();else location.hash=h.id}
+
+/* ---------- Dialogs ---------- */
+const dlg=$('dlg');let form=null,opener='';
+function show(html){document.body.append($('toast'));if(!dlg.open)opener=document.activeElement?.id||'';dlg.innerHTML=html;if(!dlg.open)dlg.showModal()}
+// The browser reports a close slightly late. If another dialog has opened since, leave it alone.
+dlg.addEventListener('close',()=>{if(dlg.open)return;form=null;talking=null;document.body.append($('toast'));$(opener)?.focus({preventScroll:true});setTimeout(nextClash,0)});
+function field([k,l,ty='text',o,req],v,p){
+  const id='f-'+k,a=`id="${id}" name="${k}" ${req?'required':''}`,hint=typeof o==='string'&&!['ref','refs'].includes(ty)&&o?`<small>${o}</small>`:'';
+  const opt=(val,txt)=>`<option value="${e(val)}" ${val===v?'selected':''}>${e(txt)}</option>`;
+  if(ty==='refs'){const l2=p[o];return `<fieldset><legend>${l}</legend>${l2.length?l2.map((x,i)=>`<label><input type="checkbox" id="${id}-${i}" name="${k}" value="${e(x.id)}" ${(v||[]).includes(x.id)?'checked':''}><span>${e(label(o,x))}</span></label>`).join(''):`<p class="soft">Nothing to link yet. Add entries under ${T[o].t} first.</p>`}</fieldset>`}
+  let c;
+  if(ty==='long')c=`<textarea ${a} rows="9">${e(v)}</textarea>`;
+  else if(ty===area)c=`<textarea ${a} maxlength="4000">${e(v)}</textarea>`;
+  else if(ty==='select')c=`<select ${a}>${o.map(x=>opt(x,x)).join('')}</select>`;
+  else if(ty==='ref')c=`<select ${a}>${opt('',p[o].length?'Choose one':'Nothing to link yet')}${p[o].map(x=>opt(x.id,label(o,x))).join('')}</select>`;
+  else if(ty==='member')c=`<select ${a}>${opt('','Nobody yet')}${[...new Set([...p.team,...(v?[v]:[])])].map(x=>opt(x,x)).join('')}</select>`;
+  else if(ty==='ten')c=`<input ${a} type="number" min="1" max="10" step="1" inputmode="numeric" value="${e(v)}">`;
+  else if(ty==='money')c=`<input ${a} type="number" min="0" step="0.01" inputmode="decimal" value="${e(v)}">`;
+  else c=`<input ${a} type="${ty}" maxlength="200" value="${e(v)}" autocomplete="off">`;
+  return `<label for="${id}">${l}${hint}${c}</label>`;
+}
+const PF=[['name','Project name','text','',1],['challenge','What challenge are you working on?',area],['team','Team members',area,'One name per line. First names are enough.',1]];
+const fieldsOf=f=>f.k?T[f.k].f:f.tid||f.id&&f.id===TP?.id?PF.slice(0,2):PF;   // a shared project's team comes from its members
+const projOf=id=>TP?.id===id?TP:find(db.projects,id);
+function openForm(f,v,msg){
+  const p=cur(),fs=fieldsOf(f),x=f.id&&(f.k?find(p[f.k],f.id):projOf(f.id));
+  if(f.id&&!x&&!v)return;
+  if(TP&&f.k&&f.id)f.base=x?JSON.stringify(dataOf(f.k,x)):'';
+  v=v||(x?(f.k?x:{...x,team:x.team.join('\n')}):{date:day(),group:f.g,...(f.k?{}:{name:'',challenge:'',team:''})});
+  show(`<form id="form"><h2 id="dt">${f.k?(x?'Edit ':'New ')+T[f.k].one:x?'Project details':f.tid&&!C.team(f.tid)?.personal?'New project for '+e(C.team(f.tid)?.name):'New project'}</h2>${f.k==='info'?`<label for="infofile">Fill this in from a file<small>Word (.docx), PDF or text, up to 10 MB. Its text is added below, where you can check it. Pictures are left out.</small><input id="infofile" type="file" accept=".docx,.pdf,.txt,.md,.csv"></label><p id="inforead" role="status" hidden></p>`:''}${fs.map(a=>field(a,v[a[0]],p)).join('')}<p id="ferr" class="gap" role="alert" ${msg?"":"hidden"}>${e(msg)}</p><div class="row"><button class="go">Save</button><button type="button" data-act="close">Cancel</button>${x&&f.k?'<button type="button" class="text push" data-act="del">Delete</button>':''}</div></form>`);
+  form=f;
+}
+function values(){const o={},d=new FormData($('form'));for(const[k,,ty]of fieldsOf(form))o[k]=ty==='refs'?d.getAll(k):String(d.get(k)??'').trim();return o}
+document.addEventListener('submit',ev=>{
+  ev.preventDefault();for(const b of ev.target.querySelectorAll('[data-act=showpw]'))showPw(b,false);if(SUBMIT[ev.target.id])return act(ev.target,SUBMIT[ev.target.id]);if(ev.target.id!=='form'||!form)return;
+  const o=values(),f=form,fail=m=>{$('ferr').textContent=m;$('ferr').hidden=false};
+  const need=fieldsOf(f).find(a=>a[4]&&!o[a[0]]);
+  if(need)return fail('Fill in "'+need[1]+'" to save.');
+  if(f.k==='info'&&o.text.length>LONG)return fail(`This is ${o.text.length.toLocaleString()} characters long, and one item holds ${LONG.toLocaleString()}. Remove some of it, or split it into two items.`);
+  if(f.k==='loops'&&PN.indexOf(o.from)<=PN.indexOf(o.to))return fail('Choose an earlier phase to go back to.');
+  if(f.base!==undefined&&TP){const x=find(TP[f.k],f.id),now=x?JSON.stringify(dataOf(f.k,x)):'';
+    if(now!==f.base){f.base=now;return fail(x?mate()+' changed this card while you were editing. Save again to replace that version, or cancel to keep it.':mate()+' deleted this card while you were editing. Save again to bring it back, or cancel.')}}
+  if(f.tid)return act(ev.target,async()=>{const id=await C.create(f.tid,o);dlg.close();await openTeam(id)});
+  if(!f.k&&o.team!==undefined)o.team=[...new Set(o.team.split(/[\n,]/).map(s=>s.trim()).filter(Boolean))];
+  if(!f.k&&o.team&&!o.team.length)return fail('Add at least one team member.');
+  dlg.close();
+  change(()=>{const p=cur();
+    if(f.k){const x=f.id&&find(p[f.k],f.id);if(x)Object.assign(x,o);else p[f.k].push({id:f.id||uid(),by:me(),...(f.k==='ideas'?{votes:[]}:{}),...o})}
+    else if(f.id)Object.assign(projOf(f.id),o);
+    else{const n=clean({...o,id:uid()});db.projects.push(n);db.cur=n.id;tabs={}}});
+  if(!f.k&&!f.id)location.hash='overview';
+});
+// Shows the menu at once, then again if the server has news and nothing has been typed yet.
+function projects(fresh){
+  if(C?.S.user&&fresh!==true){const seen=()=>JSON.stringify([C.S.teams,C.S.space,C.S.classes,C.S.role,C.S.waiting]),was=seen();C.loadTeams().then(()=>{if(dlg.open&&$('tjoin')&&seen()!==was&&![...dlg.querySelectorAll('input:not([type=file]),textarea')].some(i=>i.value)){const y=dlg.scrollTop;projects(true);dlg.scrollTop=y}}).catch(()=>{})}
+  show(`<div class="stackd"><h2 id="dt">Projects</h2>${teamsHtml()}<h3>On this device</h3><p class="soft">Saved only in this browser.${C?.S.user?' Copy one online to open it on other computers or share it with a team.':' Teammates can’t see these unless you send them a backup.'}${IOS&&!navigator.standalone?' Safari may clear it if you stay away for a week or more, so sign in and work online, or download a backup.':''}</p><div>${db.projects.map((p,i)=>`<div class="proj"><b>${e(p.name)}${p.id===cur().id?' <small>(open)</small>':''}</b>${p.id===cur().id?`<button id="pd-${i}" data-act="pedit" data-id="${e(p.id)}">Details</button>`:`<button id="po-${i}" data-act="popen" data-id="${e(p.id)}">Open</button>`}${C?.S.user?`<button id="pc-${i}" data-act="copyto" data-id="${e(p.id)}">Copy online</button>`:''}${db.projects.length>1?`<button id="px-${i}" class="text" data-act="pdel" data-id="${e(p.id)}">Delete</button>`:''}</div>`).join('')}</div>
+  ${C?.S.user?'':'<div class="row"><button id="pnew" class="go" data-act="pnew">Start a new project</button></div>'}<h3>Demonstration projects</h3><p class="soft">Made-up examples to explore or finish.</p><div class="row"><button id="ps-jar" data-act="psample">Add the jar opener</button><button id="ps-lamp" data-act="psample" data-w="lamp">Add the desk lamp (industrial design)</button><button id="ps-jack" data-act="psample" data-w="jack">Add the scissor jack (engineering)</button></div>
+  <h3>Back up or move “${e(cur().name)}”</h3>${cur().ideas.some(x=>x.pics.length)?'<p class="soft">A backup does not include images. The Word download on the Ideate page does.</p>':''}<div class="row">${canSave?'<button data-act="psave">Download a backup</button>':''}<button data-act="pcopy">Copy backup text</button></div>
+  <label for="file">Open a backup file<input id="file" type="file" accept=".json,application/json"></label>
+  <label for="paste">Or paste backup text<textarea id="paste"></textarea></label><p id="perr" class="gap" role="alert" hidden></p>
+  <div class="row"><button data-act="pimport">Open pasted text</button><button class="push" data-act="close">Close</button></div></div>`);
+}
+function importText(s){
+  let o;try{o=JSON.parse(s)}catch{}
+  if(!o||typeof o!=='object'||!Array.isArray(o.interviews)||!Array.isArray(o.reqs)){$('perr').textContent='That is not a backup from this app. Check that you copied all of it.';$('perr').hidden=false;return}
+  const p=clean({...o,id:uid()});for(const x of p.ideas)x.pics=[];dlg.close();leaveTeam();change(()=>{db.projects.push(p);db.cur=p.id});location.hash='overview';toast('Opened as a separate project');
+}
+
+/* ---------- Accounts and teams (only when config.js is filled in) ---------- */
+const SYNC={saved:'Saved',saving:'Saving…',offline:'Not saved yet. Trying again…'};
+function syncText(){$('sync').textContent=TP?SYNC[C.S.status]:'';$('sync').className=TP&&C.S.status==='offline'?'gap':''}
+function leaveTeam(){if(!TP)return;C.close();TP=null;tundo=[];remember('')}
+function remember(id){try{localStorage.setItem('design-thinking-last',id)}catch{}}
+// Alone: carry on with your online copy, or one begun on this device before online projects existed, or start online.
+async function soloChallenge(c){
+  await C.loadTeams();const on=online(c[1]),has=!on&&begun(c[1]);
+  if(on)await openTeam(on.id);else if(has){leaveTeam();db.cur=has.id;tabs={};save();draw()}else{await toTeam(await C.mySpace(),challenge(c));toast('Started. It is saved in your account.')}
+  if(dlg.open)dlg.close();location.hash='overview';scrollTo(0,0)}
+async function openTeam(id,stay){tundo=[];tabs={};TP=null;const ok=await C.open(id);rebuild();if(ok)remember(id);if(!stay&&location.hash!=='#overview')location.hash='overview';draw()}
+// Runs a server action from a dialog: locks the buttons, and shows any problem in place.
+async function act(el,fn){
+  const bs=[...el.querySelectorAll('button')],out=dlg.open?dlg.querySelector('#ferr,#perr'):null;if(out)out.hidden=true;bs.forEach(b=>b.disabled=true);
+  try{await fn(el)}catch(x){const m=C.friendly(x);if(out?.isConnected){out.textContent=m;out.hidden=false;out.scrollIntoView({block:'nearest'})}else toast(m)}
+  finally{bs.forEach(b=>b.disabled=false)}}
+const err='<p id="ferr" class="gap" role="alert" hidden></p>',val=(f,n)=>f.elements[n].value.trim();
+const inp=(n,l,ty,x='')=>{const f=`<label for="a-${n}">${l}<input id="a-${n}" name="${n}" type="${ty}" required ${x}${ty==='password'?' autocapitalize="off" autocorrect="off" spellcheck="false"':''}></label>`;return ty==='password'?`<div class="inline pw">${f}<button type="button" id="sh-${n}" data-act="showpw" data-n="${n}" aria-label="Show ${l.replace(/ <.*/,'').toLowerCase()}" aria-pressed="false">Show</button></div>`:f};
+function showPw(b,on){$('a-'+b.dataset.n).type=on?'text':'password';b.textContent=on?'Hide':'Show';b.setAttribute('aria-pressed',on)}
+function authDialog(m='in'){
+  const up=m==='up',fg=m==='forgot';
+  show(`<form id="${fg?'forgot':up?'signup':'signin'}"><h2 id="dt">${fg?'Reset your password':up?'Create an account':'Sign in'}</h2>
+  ${up?'<p class="soft">Teammates see your name and what you add, but not your email. The person who runs this site can see your email, when you joined and when your team was last active. Don’t put names or private details of the people you interview in the app.</p>'+inp('name','Your name','text','maxlength="60" autocomplete="name"'):''}
+  ${inp('email','Email','email','autocomplete="email"')}${fg?'':inp('pw',up?'Password <small>At least 8 characters</small>':'Password','password',up?'minlength="8" autocomplete="new-password"':'autocomplete="current-password"')}
+  ${err}<div class="row"><button class="go">${fg?'Send a reset link':up?'Create account':'Sign in'}</button><button type="button" data-act="close">Cancel</button></div>
+  <div class="row">${up||fg?'<button type="button" class="text" data-act="authgo" data-m="in">I have an account</button>':'<button type="button" class="text" data-act="authgo" data-m="up">Create an account</button><button type="button" class="text" data-act="authgo" data-m="forgot">Forgot your password?</button>'}</div></form>`)}
+// Shows the window at once, then again if the server has news and nothing has been typed yet.
+function account(fresh) {
+  if (!C.S.user) return authDialog(); const { role: r, me: d, waiting } = C.S;
+  if (fresh !== true) { const seen = () => JSON.stringify([C.S.role, C.S.waiting, C.S.me]), was = seen(); C.loadTeams().then(() => { if (dlg.open && $('details') && seen() !== was && [...$('details').querySelectorAll('input')].every(i => i.value === i.defaultValue)) account(true) }).catch(() => {}) }
+  const box = (n, l, v, x) => `<label for="a-${n}">${l}<input id="a-${n}" name="${n}" value="${e(v || '')}" ${x}></label>`;
+  show(`<div class="stackd"><h2 id="dt">Your account</h2><p class="soft">On a shared computer, sign out when you finish.</p>
+  <form id="details">${box('name', 'Your name', C.S.name, 'maxlength="60" required autocomplete="name"')}${box('title', 'Major or job title <small>Optional</small>', d.title, 'maxlength="80" autocomplete="organization-title"')}${box('org', 'School or company <small>Optional</small>', d.org, 'maxlength="80" autocomplete="organization"')}<p class="soft">Your teammates, your instructor and the person who runs this site can see these.</p><div class="row"><button class="go">Save details</button></div></form>
+  <h3>Signing in</h3><p>Your email is <b style="overflow-wrap:anywhere">${e(C.S.user.email)}</b>. Teammates can’t see it.</p><div class="row"><button id="chm" data-act="chmail">Change email</button><button data-act="chpw">Change password</button></div>
+  ${r.developer || r.instructor ? `<p>Your role: <b>${[r.developer && 'Developer', r.instructor && 'Instructor'].filter(Boolean).join(' and ')}</b></p>` : ''}${r.developer ? `<div class="team"><div class="row"><h3>Site admin</h3><button id="ag" class="push" data-act="admin">Open${waiting ? `, ${plural(waiting, 'request')} waiting` : ''}</button></div><p class="soft">Usage, storage, accounts, classes and teams. Only you can open it.</p></div>` : ''}${err}<div class="row"><button id="so" data-act="signout">Sign out</button><button class="push" data-act="close">Close</button></div></div>`) }
+const onlineRow=(p,i,j)=>`<div class="proj"><b>${e(p.name)}${TP?.id===p.id?' <small>(open)</small>':''}</b>${TP?.id===p.id?`<button id="td-${i}-${j}" data-act="pedit" data-id="${e(p.id)}">Details</button>`:`<button id="to-${i}-${j}" data-act="topen" data-id="${e(p.id)}">Open</button>`}<button id="tx-${i}-${j}" class="text" data-act="tdel" data-id="${e(p.id)}">Delete</button></div>`;
+function mineHtml(){const s=C.S.space,l=s?s.projects.filter(p=>!p.deleted):[];
+  return `<div class="team" id="mine"><div class="row"><h3>Your online projects</h3><button id="ms" class="text push" data-act="mset">Settings</button></div><p class="soft">Saved in your account, so you can sign in on any computer and carry on. ${s?.instructor?e(s.instructor)+' can read them and comment.':'Only you can see them.'}</p>${l.length?`<div>${l.map((p,j)=>onlineRow(p,'m',j)).join('')}</div>`:''}<div class="row"><button id="mnew" class="go" data-act="mnew">Start an online project</button></div></div>`}
+function teamsHtml(){
+  if(!C)return '';
+  if(!C.S.user)return '<div class="team"><h3>Work online</h3><p>Sign in to save projects in your account, open them on any computer and share them with a team.</p><div class="row"><button class="go" data-act="acct">Sign in</button></div></div>';
+  return (C.S.classes.length?`<div class="team"><h3>Classes you teach</h3><div>${C.S.classes.map((k,i)=>`<div class="proj"><b>${e(k.name)} <small>${plural(k.teams.length,'team')}</small></b><button id="kg-${i}" data-act="kopen" data-id="${e(k.id)}">Open class</button></div>`).join('')}</div></div>`:'')+mineHtml()+C.S.teams.map((t,i)=>{const l=t.projects.filter(p=>!p.deleted);return `<div class="team"><div class="row"><h3>${e(t.name)}</h3><button id="ts-${i}" class="text push" data-act="tset" data-id="${e(t.id)}">Team settings</button></div><p class="soft">${e(t.members.map(m=>m.name).join(', '))}</p>
+  <div>${l.map((p,j)=>onlineRow(p,i,j)).join('')||'<p>No projects yet.</p>'}</div>
+  <div class="row"><button id="tn-${i}" class="go" data-act="tnew" data-id="${e(t.id)}">Start a team project</button><span>Join code: <b>${e(t.code)}</b></span></div></div>`}).join('')+
+  `<form id="tjoin" class="inline"><label for="a-code">Join a team<input id="a-code" name="code" maxlength="20" required autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Join code from a teammate"></label><button>Join</button></form><form id="tcreate" class="inline"><label for="a-tname">Create a team<input id="a-tname" name="tname" maxlength="80" required autocomplete="off" placeholder="Team name"></label><button>Create</button></form><details style="margin:0"><summary>${C.S.role.instructor?'Create a class':'Are you an instructor?'}</summary>${C.S.role.instructor?`<form id="kcreate" class="inline" style="padding-bottom:14px"><label for="a-kname">Create a class<small>You get a class code. Teams that enter it let you read their work and comment.</small><input id="a-kname" name="kname" maxlength="80" required autocomplete="off" placeholder="Class name"></label><button>Create class</button></form>`:C.S.role.asked_at?'<p style="padding-bottom:14px">Your request is waiting for approval. Open this menu again later to check.</p>':'<p>Instructors create classes, read their teams’ work and comment on it. The site’s developer approves each one, and will see your name and email.</p><div style="padding:10px 0 14px"><button id="iask" data-act="iask">Ask for instructor access</button></div>'}</details><p id="perr" class="gap" role="alert" hidden></p>`}
+function teamSettings(id){
+  const t=C.team(id);if(!t)return projects();const gone=t.projects.filter(p=>p.deleted),solo=t.personal;
+  const cls=`<h3>Class</h3>${t.classId?`<p>${solo?'You are':'This team is'} in <b>${e(t.className)}</b>. ${t.paused?`The class is paused, so its instructor can’t see your work now.`:e(t.instructor)+` can read everything ${solo?'in your online projects':'the team records'} and comment on it.`}</p>${t.owner?`<div><button data-act="kleave" data-id="${e(id)}">Leave the class</button></div>`:''}`:t.owner?`<form id="kjoin" class="inline" data-id="${e(id)}"><label for="a-kcode">Join a class<small>Your instructor will be able to read everything ${solo?'in your online projects':'the team records'}, and comment on it.</small><input id="a-kcode" name="kcode" maxlength="20" required autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Class code from your instructor"></label><button>Join class</button></form>`:'<p class="soft">Not in a class. The team’s leader can enter a class code here.</p>'}
+  ${gone.length?`<h3>Deleted projects</h3><div>${gone.map(p=>`<div class="proj"><b>${e(p.name)}</b><button data-act="trest" data-t="${e(id)}" data-id="${e(p.id)}">Restore</button></div>`).join('')}</div>`:''}${err}<div class="row"><button data-act="projects">Back to projects</button><button class="push" data-act="close">Close</button></div></div>`;
+  if(solo)return show(`<div class="stackd"><h2 id="dt">Your online projects</h2><p class="soft">Working on your own in a class? Enter the class code here. If you are on a team, enter it in the team’s settings instead.</p>${cls}`);
+  show(`<div class="stackd"><h2 id="dt">${e(t.name)}</h2><p>Give teammates this join code: <b>${e(t.code)}</b></p><p class="soft">Anyone with an account and this code can join and see everything the team has. ${t.owner?'Make a new code if it gets out.':''}</p>
+  <div class="row"><button data-act="tcopy" data-id="${e(id)}">Copy an invitation</button>${t.owner?`<button data-act="tcode" data-id="${e(id)}">Make a new code</button>`:''}</div>
+  <h3>Members</h3><div>${t.members.map(m=>`<div class="proj"><b>${e(m.name)}${m.role==='owner'?' <small>(team leader)</small>':''}${m.about?`<br><small>${e(m.about)}</small>`:''}</b>${m.id===C.S.user.id?`<button class="text" data-act="tkick" data-sure="Leave this team?" data-id="${e(id)}" data-m="${e(m.id)}">Leave</button>`:t.owner?`<button class="text" data-act="tlead" data-id="${e(id)}" data-m="${e(m.id)}">Make leader</button><button class="text" data-act="tkick" data-sure="Remove them?" data-id="${e(id)}" data-m="${e(m.id)}">Remove</button>`:''}</div>`).join('')}</div>
+  ${cls}`)}
+const sure=(b,q)=>{if(b.dataset.ok)return true;b.dataset.ok=1;b.textContent=q;return false};   // second click confirms
+const SUBMIT={
+  signin:async f=>{await C.signIn(val(f,'email'),f.elements.pw.value);dlg.close()},
+  signup:async f=>{const m=val(f,'email');if(await C.signUp(val(f,'name'),m,f.elements.pw.value))dlg.close();else show(`<div class="stackd"><h2 id="dt">Check your email</h2><p>We sent a link to ${e(m)}. Open it to finish, then sign in.</p><div class="row"><button data-act="close">Close</button></div></div>`)},
+  forgot:async f=>{await C.forgot(val(f,'email'));show('<div class="stackd"><h2 id="dt">Check your email</h2><p>If there is an account with that address, a reset link is on its way.</p><div class="row"><button data-act="close">Close</button></div></div>')},
+  newpw:async f=>{await C.setPassword(f.elements.pw.value);dlg.close();toast('Password changed')},
+  chpass:async f=>{await C.changePassword(f.elements.now.value,f.elements.pw.value);dlg.close();toast('Password changed')},
+  adel:async f=>{await C.deleteAccount(f.dataset.id,val(f,'addr'));dlg.close();await afterDelete('Account deleted.')},
+  details:async f=>{await C.saveDetails({name:val(f,'name'),title:val(f,'title'),org:val(f,'org')});dlg.close();rebuild();draw();toast('Details saved')},
+  chemail:async f=>{const m=val(f,'email'),old=C.S.user.email;if(await C.changeEmail(f.elements.now.value,m)){dlg.close();toast('Email changed')}else show(`<div class="stackd"><h2 id="dt">Check your email</h2><p>Open the link we sent to ${e(m)}. If a link also arrives at ${e(old)}, open that one too. Until then, keep signing in with ${e(old)}.</p><div class="row"><button data-act="close">Close</button></div></div>`)},
+  tjoin:async f=>{await C.joinTeam(val(f,'code'));projects();toast('You joined the team')},
+  tcreate:async f=>{const id=await C.createTeam(val(f,'tname'));teamSettings(id)},
+  kcreate:async f=>{const id=await C.createClass(val(f,'kname'));dlg.close();location.hash='class/'+id},
+  kjoin:async f=>{const id=f.dataset.id;await C.joinClass(id,val(f,'kcode'));rebuild();draw();teamSettings(id);toast('You joined the class')},
+  say:async f=>{await C.comment(talking.k,talking.id,val(f,'body'));f.reset();$('thread').lastElementChild?.scrollIntoView({block:'nearest'})}};
+const inDlg=(b,fn)=>act(b.closest('.stackd')||b,fn);
+const TEAM_ACT={
+  chmail() { show(`<form id="chemail"><h2 id="dt">Change email</h2><p class="soft">You sign in with this address. We send a link to the new one, and the change happens once you open it.</p>${inp('email', 'New email', 'email', 'autocomplete="email"')}${inp('now', 'Current password', 'password', 'autocomplete="current-password"')}${err}<div class="row"><button class="go">Change email</button><button type="button" data-act="acct">Cancel</button></div></form>`) },
+  chpw(){show(`<form id="chpass"><h2 id="dt">Change password</h2>${inp('now','Current password','password','autocomplete="current-password"')}${inp('pw','New password <small>At least 8 characters. Don’t reuse one from another site.</small>','password','minlength="8" autocomplete="new-password"')}${err}<div class="row"><button class="go">Change password</button><button type="button" data-act="acct">Cancel</button></div></form>`)},
+  admin(){dlg.close();if(route()==='admin')loadAdmin();else location.hash='admin'},aload:(d,b)=>{b.disabled=true;loadAdmin()},aclose(){location.hash='overview'},
+  iask:(d,b)=>inDlg(b,async()=>{await C.askInstructor();projects(true);toast('Request sent')}),
+  iset:(d,b)=>(!d.sure||sure(b,d.sure))&&inDlg(b,async()=>{await C.setInstructor(d.id,!!d.v);await loadAdmin();toast('Saved')}),
+  aproj:(d,b)=>act(b.closest('td')||b.parentElement,()=>adminBox(d.id)),adel:d=>accountBox(d.id),
+  aphide:(d,b)=>(!d.v||sure(b,'Delete it?'))&&inDlg(b,async()=>{await C.hideProject(d.id,!!d.v);await loadAdmin();await adminBox(d.h);toast(d.v?'Deleted. You can restore it here.':'Restored')}),
+  apdel:(d,b)=>sure(b,'For good? This can’t be undone.')&&inDlg(b,async()=>{await C.deleteProject(d.id);await afterDelete('Deleted for good.');await adminBox(d.h)}),
+  athide:(d,b)=>(!d.v||sure(b,'Delete the whole team?'))&&inDlg(b,async()=>{await C.hideTeam(d.id,!!d.v);dlg.close();await loadAdmin();toast(d.v?'Team deleted. You can restore it under Deleted teams.':'Team restored')}),
+  atdel:(d,b)=>sure(b,'For good? This can’t be undone.')&&inDlg(b,async()=>{await C.deleteTeam(d.id);dlg.close();await afterDelete('Team deleted for good.')}),
+  aclear:(d,b)=>sure(b,'Delete them for good?')&&act(b.parentElement,async()=>{const n=await C.clearImages();await loadAdmin();toast(plural(n,'image')+' deleted')}),
+  tlead:(d,b)=>sure(b,'Hand over? You become a member.')&&inDlg(b,async()=>{await C.makeLeader(d.id,d.m);teamSettings(d.id);toast('The team has a new leader')}),
+  talk:d=>talk(d.k,d.id),cdone:(d,b)=>inDlg(b,()=>C.markDone(d.k,d.id,!!d.v)),cdrop:(d,b)=>sure(b,'Delete it?')&&inDlg(b,()=>C.dropComment(d.id)),
+  kopen(d){dlg.close();location.hash='class/'+d.id},kload:(d,b)=>{b.disabled=true;loadClass(d.id)},
+  kcode:(d,b)=>sure(b,'Stop the old code working?')&&inDlg(b,async()=>{await C.resetClassCode(d.id);draw();toast('The old code no longer works. Teams already in the class stay.')}),
+  kdel:(d,b)=>sure(b,'Delete this class? Teams keep their work.')&&inDlg(b,async()=>{await C.deleteClass(d.id);rebuild();location.hash='overview';draw();toast('Class deleted')}),
+  kout:(d,b)=>sure(b,'Remove this team?')&&inDlg(b,async()=>{await C.leaveClass(d.id);rebuild();draw();toast('Removed. The team keeps its work.')}),
+  kleave:(d,b)=>sure(b,'Leave? Your instructor will lose access.')&&inDlg(b,async()=>{await C.leaveClass(d.id);rebuild();draw();teamSettings(d.id)}),
+  kcopy:d=>{const k=find(C.S.classes,d.id);copy(`Add your team to "${k.name}" in Design Challenge Studio.\n1. Open ${location.origin+location.pathname} and sign in.\n2. One person creates a team and shares its join code with teammates.\n3. That person clicks Projects at the top left, then Team settings, and enters this class code under Join a class: ${k.code}\nWorking alone? Skip steps 2 and 3. Click Projects at the top left, then Settings beside Your online projects, and enter the class code there.\nYour instructor will be able to read everything the team records and comment on it.`)},
+  showpw:(d,b)=>showPw(b,b.textContent==='Show'),acct:account,authgo:d=>authDialog(d.m),signout:(d,b)=>inDlg(b,async()=>{await C.signOut();dlg.close()}),
+  topen:(d,b)=>inDlg(b,async()=>{await openTeam(d.id);dlg.close()}),
+  tnew:d=>openForm({tid:d.id}),mnew:(d,b)=>inDlg(b,async()=>openForm({tid:await C.mySpace()})),mset:(d,b)=>inDlg(b,async()=>teamSettings(await C.mySpace())),tset:d=>teamSettings(d.id),
+  tdel:(d,b)=>sure(b,b.closest('#mine')?'Delete it?':'Delete for the whole team?')&&inDlg(b,async()=>{await C.setDeleted(d.id,true);if(TP?.id===d.id){TP=null;tundo=[];remember('');draw()}projects();toast('Deleted. You can restore it in the settings there.')}),
+  trest:(d,b)=>inDlg(b,async()=>{await C.setDeleted(d.id,false);teamSettings(d.t);toast('Restored')}),
+  tcode:(d,b)=>inDlg(b,async()=>{await C.resetCode(d.id);teamSettings(d.id);toast('The old code no longer works')}),
+  tkick:(d,b)=>sure(b,d.sure)&&inDlg(b,async()=>{await C.removeMember(d.id,d.m);if(TP?.tid===d.id&&d.m===C.S.user.id){TP=null;tundo=[];remember('')}else rebuild();draw();teamSettings(d.id)}),
+  tcopy:d=>{const t=C.team(d.id);copy(`Join our team "${t.name}" in Design Challenge Studio.\n1. Open ${location.origin+location.pathname}\n2. Create an account or sign in.\n3. Click Projects at the top left, then enter this join code: ${t.code}`)},
+  picadd:d=>addImage(d.id),pic:d=>viewImage(d.id,d.n),picdrop:(d,b)=>{if(!sure(b,'Remove it?'))return;dlg.close();change(()=>{const x=find(TP.ideas,d.id);if(x)x.pics=x.pics.filter(v=>v!==d.n)});toast('Image removed',1)},
+  copyto(d){const p=find(db.projects,d.id);show(`<div class="stackd"><h2 id="dt">Copy “${e(p.name)}” online</h2><p class="soft">The copy on this device stays as it is and will not update. In the online copy, every entry is shown as added by you, and votes start again.</p><div>${C.S.teams.map(t=>`<div class="proj"><b>${e(t.name)}</b><button data-act="copygo" data-id="${e(p.id)}" data-t="${e(t.id)}">Copy here</button></div>`).join('')}<div class="proj"><b>Just me</b><button id="cg-me" data-act="copygo" data-id="${e(p.id)}" data-t="">Copy here</button></div></div>${err}<div class="row"><button data-act="projects">Back</button></div></div>`)},
+  copygo:(d,b)=>inDlg(b,async()=>{await toTeam(d.t||await C.mySpace(),find(db.projects,d.id));dlg.close();toast(d.t?'Copied. Your team can open it now.':'Copied. Sign in on any computer to open it.')}),
+  chalteam:(d,b)=>inDlg(b,async()=>{const c=CHALLENGES.find(x=>x[0]===d.w);await C.loadTeams();const t=C.team(d.t),on=t&&shared(t,c[1]);
+    if(on)await openTeam(on.id);else await toTeam(d.t,challenge(c));dlg.close();scrollTo(0,0);toast(on?'Your team already started this one, so here it is.':'Started. Your team can open it now.')})};
+async function toTeam(tid,p){const en=LISTS.flatMap(k=>p[k].map(x=>({kind:k,id:x.id,data:dataOf(k,x)})));
+    for(const k in p.pugh)en.push({kind:'pugh',id:k,data:{v:p.pugh[k]}});
+    const id=await C.create(tid,{name:p.name.slice(0,200),challenge:p.challenge,datum:p.datum,chosen:p.chosen,why:p.why},en);await openTeam(id)}
+// Photos are large. This makes a copy at most 1400 pixels across and about 200 KB, which also drops the location a phone stores in them.
+async function shrink(file){
+  const url=URL.createObjectURL(file),img=new Image();
+  try{img.src=url;await img.decode();if(!img.naturalWidth)throw 0}catch{URL.revokeObjectURL(url);throw new Error(`“${file.name}” can’t be opened as an image. Try a JPEG or PNG.`)}
+  const cv=document.createElement('canvas'),x=cv.getContext('2d');let side=Math.min(1400,Math.max(img.naturalWidth,img.naturalHeight)),best;
+  try{for(let i=0;i<8;i++,side*=.8){const k=side/Math.max(img.naturalWidth,img.naturalHeight);cv.width=Math.max(1,Math.round(img.naturalWidth*k));cv.height=Math.max(1,Math.round(img.naturalHeight*k));
+    x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(img,0,0,cv.width,cv.height);
+    for(const q of [.85,.7,.55]){best=await new Promise(r=>cv.toBlob(r,'image/jpeg',q));if(!best)throw new Error('This browser could not prepare the image.');if(best.size<=204800)return best}}
+    throw new Error('That image is too detailed to store. Try a smaller one.')}
+  finally{URL.revokeObjectURL(url);cv.width=cv.height=0}}
+function addImage(id){const x=find(TP?.ideas||[],id);if(!x)return;const left=PICS-x.pics.length;
+  show(`<div class="stackd"><h2 id="dt">Add an image</h2><p>For: ${e(x.text)}</p><p class="soft">Take a photo of a sketch, or choose a picture. ${left>1?`You can add ${left} more to this idea.`:'You can add one more to this idea.'} ${TP.personal?(TP.instructor?`You and ${e(TP.instructor)} can see it.`:'Only you can see it.'):`Everyone on the team${TP.instructor?' and '+e(TP.instructor):''} can see it.`} Leave out faces and private details.</p><label for="picfile">Choose ${left>1?'images':'an image'}<input id="picfile" type="file" accept="image/*" data-id="${e(id)}" ${left>1?'multiple':''}></label>${err}<p id="picwait" role="status"></p><div class="row"><button data-act="close">Cancel</button></div></div>`)}
+const upload=t=>act(t.closest('.stackd'),async()=>{
+  const pid=TP?.id,id=t.dataset.id,fs=[...t.files],room=()=>PICS-(find(TP?.ideas||[],id)?.pics.length??PICS),box=$('picwait');let n=0;t.disabled=true;
+  try{if(fs.length>room())throw new Error(`You chose ${fs.length} images, but there is room for ${Math.max(0,room())}.`);
+    for(const f of fs){box.textContent=fs.length>1?`Saving image ${n+1} of ${fs.length}…`:'Saving the image…';const b=await shrink(f);if(TP?.id!==pid)throw new Error('You left the project before the image was saved.');
+      const pic=await C.addPic(b);if(TP?.id!==pid)throw new Error('You left the project before the image was saved.');
+      if(room()<1)throw new Error('The idea was deleted, or a teammate filled its last place.');
+      change(()=>{const x=find(TP.ideas,id);x.pics=[...x.pics,pic]});n++}
+    if(box.isConnected)dlg.close();toast(n>1?n+' images added':'Image added',n===1)}
+  finally{t.disabled=false;t.value='';if(box.isConnected)box.textContent=''}});
+function viewImage(id,pic){const x=find(TP?.ideas||[],id);if(!x)return;const s=C.pic(pic);
+  show(`<div class="stackd"><h2 id="dt">Image ${x.pics.indexOf(pic)+1} of ${x.pics.length}</h2><p>${e(x.text)}</p>${s.url?`<img class="big" src="${s.url}" alt="Image for: ${e(x.text)}">`:'<p>This image is not available. Check your connection and try again.</p>'}<div class="row"><button data-act="close">Close</button>${TP.ro?'':`<button class="text push" data-act="picdrop" data-id="${e(id)}" data-n="${e(pic)}">Remove</button>`}</div></div>`)}
+/* ---------- Reading text out of a file. It happens in the browser: the file itself is not sent or kept. ---------- */
+const tidy=s=>s.replace(/\r\n?/g,'\n').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufeff\ufffe\uffff]/g,'').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
+async function docxText(buf){
+  const b=new Uint8Array(buf),d=new DataView(buf),bad=()=>new Error('That Word file can’t be read. Open it in Word, then copy the text and paste it below.');let i=b.length-22;
+  while(i>=0&&d.getUint32(i,true)!==0x06054b50)i--;if(i<0)throw bad();
+  let at=d.getUint32(i+16,true),xml=null;
+  for(let n=d.getUint16(i+10,true);n--&&at+46<=b.length&&d.getUint32(at,true)===0x02014b50;){
+    const len=d.getUint16(at+28,true),name=new TextDecoder().decode(b.subarray(at+46,at+46+len));
+    if(name==='word/document.xml'){const m=d.getUint16(at+10,true),size=d.getUint32(at+20,true),h=d.getUint32(at+42,true),s=h+30+d.getUint16(h+26,true)+d.getUint16(h+28,true),raw=b.subarray(s,s+size);
+      if(!m)xml=raw;else if(m===8&&window.DecompressionStream){const r=new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(),out=[];let t=0;
+        for(;;){const{done,value}=await r.read();if(done)break;t+=value.length;if(t>5e7){r.cancel();throw new Error('That Word file is too large to read.')}out.push(value)}xml=new Uint8Array(await new Blob(out).arrayBuffer())}break}
+    at+=46+len+d.getUint16(at+30,true)+d.getUint16(at+32,true)}
+  if(!xml)throw bad();const doc=new DOMParser().parseFromString(new TextDecoder().decode(xml),'text/xml');if(doc.querySelector('parsererror'))throw bad();
+  const walk=n=>{let s='';for(const c of n.children){const k=c.localName;s+=k==='t'?c.textContent:k==='tab'?'\t':k==='br'||k==='cr'?'\n':k==='Fallback'||k==='pPr'||k==='rPr'?'':k==='p'?walk(c)+'\n':k==='tr'?[...c.children].filter(x=>x.localName==='tc').map(x=>walk(x).trim().replace(/\n+/g,' ')).join(' | ')+'\n':walk(c)}return s};
+  return walk(doc.documentElement)}
+let pdfjs=null;
+async function pdfText(buf){
+  const base='https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/';
+  pdfjs||=(async()=>{const part=async(f,integrity)=>{const r=await fetch(base+'legacy/build/'+f,{integrity});if(!r.ok)throw new Error('offline');return URL.createObjectURL(new Blob([await r.arrayBuffer()],{type:'text/javascript'}))};
+    const[a,w]=await Promise.all([part('pdf.min.mjs','sha384-8Nzt4NtLKsO5Ksqwrdc+JzLh0297H8590bi0lcBPKcMRxReio/DNZsRsiBMZydqe'),part('pdf.worker.min.mjs','sha384-h2OX4gf3I6e1sZFfB/7wpAKzqaygzUba1e7GWT5x1gZqWrNDRIrSERQHlEFPSfu+')]);
+    const m=await import(a);m.GlobalWorkerOptions.workerSrc=w;return m})();
+  let lib;try{lib=await pdfjs}catch{pdfjs=null;throw new Error('The PDF reader could not load. Check your connection, or copy the text and paste it below.')}
+  const job=lib.getDocument({data:new Uint8Array(buf),cMapUrl:base+'cmaps/',cMapPacked:true,isEvalSupported:false});
+  try{const pdf=await job.promise;let s='';
+    for(let i=1;i<=pdf.numPages&&s.length<=LONG*3;i++){const c=await(await pdf.getPage(i)).getTextContent();s+=c.items.map(x=>(x.str||'')+(x.hasEOL?'\n':'')).join('')+'\n\n'}return s}
+  catch(x){throw new Error(x?.name==='PasswordException'?'That PDF has a password. Open it, then copy the text and paste it below.':'That PDF can’t be read. Open it, then copy the text and paste it below.')}
+  finally{job.destroy()}}
+async function readFile(f){
+  const k=(/\.([a-z0-9]+)$/i.exec(f.name)||[])[1]?.toLowerCase();
+  if(f.size>10485760)throw new Error('That file is over 10 MB. Copy the part you need and paste it below.');
+  if(!['docx','pdf','txt','md','csv'].includes(k))throw new Error(k==='doc'?'That is an older Word file. Save it as .docx first, or paste the text below.':'Choose a Word (.docx), PDF or text file, or paste the text below.');
+  const s=tidy(k==='docx'?await docxText(await f.arrayBuffer()):k==='pdf'?await pdfText(await f.arrayBuffer()):await f.text());
+  if(!s)throw new Error(k==='pdf'?'No text was found in that PDF. It may be a scan or a picture. Type or paste what you need below.':'No text was found in that file.');
+  return s}
+async function infoFile(t){
+  const f=t.files[0],fm=t.form,note=$('inforead'),out=$('ferr'),bs=[...fm.querySelectorAll('button.go')];out.hidden=true;note.hidden=false;note.textContent='Reading the file…';t.disabled=true;bs.forEach(b=>b.disabled=true);
+  try{const s=await readFile(f);if(!fm.isConnected)return;const x=$('f-text'),had=x.value.trim();x.value=had?had+'\n\n'+s:s;if(!$('f-title').value.trim())$('f-title').value=f.name.replace(/\.[a-z0-9]+$/i,'').slice(0,200);
+    note.textContent=had?'The text was added after what you already had. Check it, then save.':'Check the text below, then save.'}
+  catch(x){if(!fm.isConnected)return;note.hidden=true;out.textContent=x.message;out.hidden=false;out.scrollIntoView({block:'nearest'})}
+  finally{t.disabled=false;t.value='';bs.forEach(b=>b.disabled=false)}}
+let clash=[];
+const mate=()=>TP?.personal?'Another of your devices':'A teammate';
+function nextClash(){
+  if(dlg.open||!clash.length||!TP)return;const c=clash.shift();
+  if(c.kind==='pugh'){toast(c.who+' changed that score first, so that one was kept.');return nextClash()}
+  // Two people changed only the images of one idea at the same moment: keep both sets, as far as they fit.
+  const now=c.kind==='ideas'&&!c.deleted&&find(TP.ideas,c.id);
+  if(now&&T.ideas.f.every(f=>now[f[0]]===(c.data[f[0]]??''))){const all=[...new Set([...now.pics,...c.data.pics||[]])],more=all.length>PICS;if(all.length>now.pics.length&&now.pics.length<PICS)change(()=>{now.pics=all.slice(0,PICS)});
+    toast(c.who+(more?' added images at the same moment, so not all of yours fit.':' changed the images at the same moment, so both sets were kept.'));return nextClash()}
+  openForm({k:c.kind,id:c.id},c.data,c.deleted?mate()+' deleted this card before your change was saved. Save to bring it back with your version, or cancel.':c.who+' changed this card just before you did. This is your version. Save it to replace the other one, or cancel to keep the other one.')}
+// A teammate's change redraws the page, unless you are in the middle of typing on it.
+function remote(){rebuild();if(dlg.open&&$('thread')&&TP&&talking)$('thread').innerHTML=talkBox();if($('main').contains(document.activeElement)&&/TEXTAREA|SELECT|INPUT/.test(document.activeElement.tagName))later=true;else draw()}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(later&&!/TEXTAREA|SELECT|INPUT/.test(document.activeElement?.tagName))draw()},0));
+async function connect(){
+  const c=window.DT_CONFIG;if(!c?.url||!c.key||!window.makeCloud)return;
+  let role='';try{role=JSON.parse(atob(c.key.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).role}catch{}
+  if(/^sb_secret_/.test(c.key)||role==='service_role'){$('warn').firstElementChild.textContent='Accounts are off: config.js contains a secret key. Replace it with the publishable key, and make a new secret key in Supabase, because this one may have been seen.';$('warn').hidden=false;return}
+  if(!window.supabase)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js';s.integrity='sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV';s.crossOrigin='anonymous';s.onload=ok;s.onerror=()=>no(new Error('Sign-in could not load'));document.head.append(s)});
+  C=window.makeCloud(window.supabase.createClient(c.url,c.key),{
+    changed:remote,status:syncText,picture(id){for(const b of document.querySelectorAll(`[data-pic="${id}"]`))b.innerHTML=picIn(id)},error:m=>toast(m),conflict:x=>{clash.push(x);nextClash()},
+    gone(){TP=null;tundo=[];clash=[];remember('');if(dlg.open)dlg.close();draw();toast('That project was deleted, or is no longer shared with you.')},
+    recovery(){show(`<form id="newpw"><h2 id="dt">Choose a new password</h2>${inp('pw','New password <small>At least 8 characters</small>','password','minlength="8" autocomplete="new-password"')}${err}<div class="row"><button class="go">Save password</button></div></form>`)},
+    async session(){
+      if(!C.S.user){TP=null;cls=null;adm=null;room=null;tundo=[];clash=[];return draw()}
+      loadRoom();let last='';try{last=localStorage.getItem('design-thinking-last')}catch{}
+      const has=C.S.every.some(t=>t.projects.some(p=>p.id===last&&!p.deleted));
+      if(has)await openTeam(last,true).catch(x=>toast(C.friendly(x)));else{draw();if(!['class','admin'].includes(route())&&(!dlg.open||!$('newpw')))projects()}}});
+  draw();
+}
+
+/* ---------- Copy, download, toast ---------- */
+let canSave=!window.claude,downloads=null,tt;
+if(window.claude?.use)window.claude.use('downloads').then(d=>{if(d){downloads=d;canSave=true;if(db)draw()}}).catch(()=>{});
+// iPhones and iPads. A Home Screen app there cannot download, so it offers the share sheet, which has Save to Files.
+const IOS='standalone' in navigator;
+if(IOS)navigator.storage?.persist?.().catch(()=>{});
+const slug=p=>p.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'project';
+async function saveFile(filename,text,type){
+  try{if(downloads)await downloads.save({filename,data:new Blob([text],{type})});
+    else if(IOS&&navigator.standalone&&navigator.canShare){const f=new File([text],filename,{type});if(!navigator.canShare({files:[f]}))throw 0;await navigator.share({files:[f]}).catch(x=>{if(x.name!=='AbortError')throw x})}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}}
+  catch{toast('The file was not saved. Please try again.')}}
+async function copy(text,html){
+  try{if(html&&window.ClipboardItem&&navigator.clipboard.write){try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([text],{type:'text/plain'})})]);return toast('Copied')}catch{}}
+    await navigator.clipboard.writeText(text);toast('Copied')}
+  catch{toast('Copying was blocked. Select the text and copy it by hand.')}}
+function toast(m,u){clearTimeout(tt);const t=$('toast');t.replaceChildren(m);if(u){const b=document.createElement('button');b.textContent='Undo';b.dataset.act='undo';t.append(b)}else t.append(' ');t.hidden=false;(dlg.open?dlg:document.body).append(t);tt=setTimeout(()=>t.hidden=true,6000)}
+
+/* ---------- Word documents, one per phase. A .docx file is a zip of XML parts, written here without a library. ---------- */
+const DOCX='application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+const wx=s=>e(String(s??'').replace(/\r\n?/g,'\n').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g,''));
+const wr=(t,f='')=>`<w:r>${f?`<w:rPr>${f}</w:rPr>`:''}${wx(t).split('\n').map((s,i)=>`${i?'<w:br/>':''}<w:t xml:space="preserve">${s}</w:t>`).join('')}</w:r>`;
+const BOLD='<w:b/>',wp=(c,st)=>`<w:p>${st?`<w:pPr><w:pStyle w:val="${st}"/></w:pPr>`:''}${c}</w:p>`;
+const wt=(t,st)=>wp(wr(t),st),wl=(l,t,st)=>wp(wr(l+': ',BOLD)+wr(t),st);
+function zip(files){
+  const te=new TextEncoder(),out=[],dir=[];let at=0,size=0;
+  const crc=b=>{let c=-1;for(const x of b){c^=x;for(let i=0;i<8;i++)c=c>>>1^(c&1?0xedb88320:0)}return~c>>>0};
+  const pack=(...v)=>{const b=new Uint8Array(v.reduce((s,x)=>s+x[1],0)),d=new DataView(b.buffer);let o=0;for(const[x,n]of v){n===4?d.setUint32(o,x,true):d.setUint16(o,x,true);o+=n}return b};
+  for(const[name,text]of files){const n=te.encode(name),b=typeof text==='string'?te.encode(text):text,h=[[20,2],[0x800,2],[0,2],[0,2],[0x21,2],[crc(b),4],[b.length,4],[b.length,4],[n.length,2],[0,2]];
+    out.push(pack([0x04034b50,4],...h),n,b);dir.push(pack([0x02014b50,4],[20,2],...h,[0,2],[0,2],[0,2],[0,4],[at,4]),n);at+=30+n.length+b.length}
+  for(const d of dir)size+=d.length;
+  const all=[...out,...dir,pack([0x06054b50,4],[0,2],[0,2],[files.length,2],[files.length,2],[size,4],[at,4],[0,2])],r=new Uint8Array(all.reduce((s,x)=>s+x.length,0));let o=0;for(const x of all){r.set(x,o);o+=x.length}
+  return r}
+// Images for the Ideate document: id -> { bytes, w, h }. Any that cannot be fetched are left out.
+async function loadPics(p){const m=new Map();
+  await Promise.all(p.ideas.flatMap(x=>x.pics).map(async id=>{try{const b=await C.picBlob(id);if(!b)return;const i=await createImageBitmap(b);m.set(id,{bytes:new Uint8Array(await b.arrayBuffer()),w:i.width,h:i.height});i.close()}catch{}}));return m}
+function phaseDoc(h,p,pics=new Map()){
+  const media=[...pics.keys()],drawing=(id,alt)=>{const{w,h:t}=pics.get(id),k=Math.min(2834640/w,2377440/t),n=media.indexOf(id)+1,size=`cx="${Math.round(w*k)}" cy="${Math.round(t*k)}"`,A='http://schemas.openxmlformats.org/drawingml/2006/';
+    return `<w:r><w:drawing><wp:inline xmlns:wp="${A}wordprocessingDrawing" distT="0" distB="0" distL="0" distR="0"><wp:extent ${size}/><wp:docPr id="${n}" name="Image ${n}" descr="${wx(alt)}"/><a:graphic xmlns:a="${A}main"><a:graphicData uri="${A}picture"><pic:pic xmlns:pic="${A}picture"><pic:nvPicPr><pic:cNvPr id="${n}" name="image${n}.jpeg"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="img${n}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext ${size}/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`};
+  const wide=!['challenge','empathize','prototype'].includes(h.id),W0=wide?13680:10080,none=wt('Nothing recorded yet.');
+  // Columns are [heading, share of the width]. A cell is text, or {x: ready-made paragraphs, m: 'restart' or 'continue' to merge down}.
+  const table=(cols,rows,fill=1)=>{
+    const sum=cols.reduce((s,c)=>s+c[1],0),w=cols.map(c=>Math.floor(c[1]/sum*W0)),shade=`<w:shd w:val="clear" w:color="auto" w:fill="${h.c.slice(1)}"/>`;
+    const cell=(c,i,head)=>{const o=c!==null&&typeof c==='object';return `<w:tc><w:tcPr><w:tcW w:w="${w[i]}" w:type="dxa"/>${o&&c.m?`<w:vMerge w:val="${c.m}"/>`:''}${head?shade:''}</w:tcPr>${o?c.x||'<w:p/>':wp(wr(c,head?BOLD:''))}</w:tc>`};
+    return `<w:tbl><w:tblPr><w:tblStyle w:val="Grid"/><w:tblW w:w="${w.reduce((a,b)=>a+b)}" w:type="dxa"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${w.map(x=>`<w:gridCol w:w="${x}"/>`).join('')}</w:tblGrid>${fill?`<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>${cols.map((c,i)=>cell(c[0],i,1)).join('')}</w:tr>`:''}${rows.map(r=>{const s=r.map((c,i)=>cell(c,i)).join('');return `<w:tr><w:trPr><w:cantSplit/></w:trPr>${r.keep?s.replace(/<w:p>/g,'<w:p><w:pPr><w:keepNext/></w:pPr>').replace(/<w:p\/>/g,'<w:p><w:pPr><w:keepNext/></w:pPr></w:p>'):s}</w:tr>`}).join('')}</w:tbl>`};
+  const part=(t,rows,cols,st='Heading1')=>wt(t,st)+(rows.length?table(cols,rows):none);
+  const grid=(k,l)=>{const q=T[k].board.map(g=>({x:wt(g,'Heading2')+(l.filter(x=>x.group===g).map(x=>wt(x.text,'ListBullet')).join('')||wt('Nothing recorded yet.'))}));return wt(T[k].t,'Heading1')+table([['',1],['',1]],[[q[0],q[1]],[q[2],q[3]]],0)};
+  const old=(a,b)=>a.date.localeCompare(b.date),nm=(l,id)=>find(l,id),usd=n=>'$'+n.toFixed(2);
+  const body={
+    challenge:()=>wt(T.info.t,'Heading1')+(p.info.map(x=>wt(x.title,'Heading2')+x.text.split(/\n+/).map(s=>wt(s)).join('')).join('')||none),
+    empathize:()=>wt('Interviews','Heading1')+(p.interviews.map(i=>wt(i.who,'Heading2')+[['Setting',i.setting],['Quote',i.quote&&'“'+i.quote+'”'],['What we noticed',i.saw]].filter(x=>x[1]).map(x=>wl(...x)).join('')).join('')||none)+grid('empathy',p.empathy),
+    define:()=>part('Needs',p.needs.map((n,i)=>['N'+(i+1),sentence(n),n.hmw,links(p.interviews,n.evidence).map(x=>x.who).join('; ')||'None linked yet']),[['No.',.6],['Need',4],['How might we',3],['Evidence',3]])
+      +part('Needs to requirements',pairs(p).flatMap(({no,n,rs})=>{const first=[no,n?sentence(n):'No need linked'];
+        return rs.length?rs.map((x,i)=>Object.assign([...first.map(t=>rs.length<2?t:i?{m:'continue'}:{m:'restart',x:wt(t)}),x[0],x[1].name,x[1].metric||'Not set',x[1].target||'Not set',x[1].priority],{keep:i<rs.length-1})):[[...first,'','No requirement yet','','','']]}),[['Need no.',.8],['Need',3.6],['Req. no.',.8],['Requirement: the design must…',2.8],['Measured by',2.4],['Target',1.8],['Priority',1]],p.needs.length?'NewPage':'Heading1')
+      +(p.reqs.some(r=>links(p.needs,r.needs).length>1)?wt('A requirement that answers more than one need appears once under each, with the same number.','After'):''),
+    ideate(){const c=concepts(p),base=nm(c,p.datum)||c[0],ch=nm(p.ideas,p.chosen),sg=n=>n>0?'+'+n:n<0?'−'+-n:'0';
+      return part('Ideas',[...p.ideas].sort((a,b)=>(b.stage==='Concept')-(a.stage==='Concept')||b.votes.length-a.votes.length).map(i=>{const n=nm(p.needs,i.need);return[i.text,i.stage,n?sentence(n):'None linked',i.votes.length]}),[['Idea',4],['Stage',1],['Need it answers',4],['Votes',.7]])
+      +(l=>{const all=l.flatMap(x=>x.pics).length,lost=all-media.length;return !all?'':wt('Sketches and images','Heading1')+l.map(x=>{const g=x.pics.filter(id=>pics.has(id));return g.length?wt(x.text,'Heading2')+wp(g.map(id=>drawing(id,'Image for: '+x.text)).join(wr('  '))):''}).join('')+(lost?wt(plural(lost,'image')+' could not be included. Check your connection and download again.'):'')})(p.ideas.filter(x=>x.pics.length))
+      +wt('Concept comparison','Heading1')+(c.length>1&&p.reqs.length?wt(`Each concept is scored better (+1), same (0) or worse (−1) than the baseline, “${base.text}”. Totals are weighted by priority: Must 3, Should 2, Could 1.`)
+        +table([['Requirement',2.4],['Weight',.8],...c.map(x=>[x.text+(x===base?' (baseline)':''),Math.max(1.2,7/c.length)])],[...p.reqs.map(r=>[r.name,W[r.priority],...c.map(x=>{const v=p.pugh[r.id+'|'+x.id];return x===base?'0':v===undefined?'Not scored':sg(v)})]),
+          [{x:wp(wr('Weighted total',BOLD))},'',...c.map(x=>({x:wp(wr(sg(x===base?0:score(p,x))+(x===base||p.reqs.every(r=>(r.id+'|'+x.id) in p.pugh)?'':' (not finished)'),BOLD))}))]]):wt('This needs at least two concepts and one requirement.'))
+      +wt('Chosen concept','Heading1')+(ch?wp(wr(ch.text,BOLD))+wt(p.why||'No reason recorded yet.'):wt('Not chosen yet.'))},
+    prototype:()=>part('Prototype plan',p.protos.map(x=>[x.name,x.fidelity,x.question,nm(p.ideas,x.idea)?.text||'None linked',x.learned||'Not written yet']),[['Prototype',1.6],['Type',1.3],['Question',2.2],['Concept',1.8],['What we learned',2.6]])
+      +part('Build log',[...p.builds].sort(old).map(x=>[nice(x.date)||'No date',nm(p.protos,x.proto)?.name||'None linked',x.what,x.cost===''?'':usd(+x.cost)]),[['Date',1.1],['Prototype',1.6],['Work done',4.4],['Cost',.9]])
+      +(p.builds.length?wl('Total cost',usd(p.builds.reduce((s,x)=>s+(+x.cost||0),0)),'After'):''),
+    test(){const lost=p.tests.filter(t=>!nm(p.reqs,t.req)),n=p.reqs.filter(r=>latest(p,r.id)).length;
+      return part('Test results',[...p.reqs.map((r,i)=>['R'+(i+1),r.name,r.target||'Not set',testsOf(p,r.id).reverse()]),...(lost.length?[['','Requirement deleted','',lost]]:[])].flatMap(([no,name,target,l])=>{const first=[no,name,target];
+        return l.length?l.map((t,i)=>Object.assign([...first.map(x=>l.length<2?x:i?{m:'continue'}:{m:'restart',x:wt(x)}),nice(t.date)||'No date',t.method,nm(p.protos,t.proto)?.name||'',t.result,t.verdict],{keep:i<l.length-1})):[[...first,'Not tested yet','','','','']]}),[['Req. no.',.7],['Requirement',2.1],['Target',1.5],['Date',1.1],['Method',2.6],['Prototype',1.4],['Measured',1.7],['Result',.9]])
+      +(p.reqs.length?wl('Requirements tested',n+' of '+p.reqs.length,'After'):'')+grid('feedback',p.feedback)
+      +part('Going back',[...p.loops].sort(old).map(l=>[nice(l.date)||'No date',l.from+' back to '+l.to,l.learned,l.change]),[['Date',1.1],['Change of course',1.6],['What we learned',3.4],['What we changed',3.4]])},
+    implement:()=>part('Action plan',[...p.actions].sort(T.actions.sort).map(a=>[a.task,a.owner||'Nobody yet',nice(a.due)||'No date yet',a.status]),[['Task',5],['Owner',1.6],['Due',1.4],['Status',1]])
+      +part('Risks',[...p.risks].sort(T.risks.sort).map(r=>[r.failure,r.effect,r.cause,r.s,r.o,r.d,rpn(r),r.action||'None yet']),[['What could go wrong',2.2],['Effect on the user',2.2],['Likely cause',1.8],['Severity',.95],['Likelihood',1.1],['Detection',1.05],['Priority number',1],['Action',2.6]])
+      +(p.risks.length?wt('Severity, likelihood and detection are scored from 1 to 10. For detection, 10 means the problem is hidden. The priority number is the three multiplied together.','After'):'')
+  }[h.id]()+(k=>!k?'':h.id==='empathize'?wt('Interview questions','Heading1')+wt('Before you start','Heading2')+k.tips.map(t=>wt(t,'ListBullet')).join('')+k.ask.map(([g,l])=>wt(g,'Heading2')+l.map(q=>wt(q,'ListBullet')).join('')).join('')
+    :h.id==='define'?part('Safety rules this helmet must meet',k.rules,[['The helmet must…',2.6],['Measured by',4],['Target',3.4]],'NewPage')+wt('Where you plan to sell it','Heading2')+k.places.map(x=>wl(...x)).join('')+wt(RULENOTE):'')(kit(p));
+  const urls=[],made=p.sample?'This is a demonstration project. Its people, quotes and results are made up.':h.id==='empathize'&&p.interviews.some(given)?'The interviews and empathy map notes supplied with this challenge are made up.':'';
+  const cites=(REFS[h.id]?credits(h.id,p):[]).map(([what,c])=>{const[t,u]=CITE[c];if(u)urls.push(u);
+    return wp(wr(what+'. ',BOLD)+t.split(/<\/?i>/).map((s,i)=>s&&wr(s,i%2?'<w:i/>':'')).join('')+(u?wr(' ')+`<w:hyperlink r:id="link${urls.length}">${wr(u,'<w:color w:val="0B57A4"/><w:u w:val="single"/>')}</w:hyperlink>`:''),'ListBullet')}).join('');
+  const NS='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"',X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n',OD='http://schemas.openxmlformats.org/officeDocument/2006/relationships/',PK='http://schemas.openxmlformats.org/package/2006/',WM='application/vnd.openxmlformats-officedocument.wordprocessingml.';
+  const st=(id,name,pp,rp,more='')=>`<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${name}"/><w:basedOn w:val="Normal"/>${more}<w:qFormat/><w:pPr>${pp}</w:pPr><w:rPr>${rp}</w:rPr></w:style>`,sz=n=>`<w:sz w:val="${n}"/><w:szCs w:val="${n}"/>`,nx='<w:next w:val="Normal"/>';
+  return zip([
+    ['[Content_Types].xml',X+`<Types xmlns="${PK}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="${WM}document.main+xml"/><Override PartName="/word/styles.xml" ContentType="${WM}styles+xml"/><Override PartName="/word/numbering.xml" ContentType="${WM}numbering+xml"/><Override PartName="/word/footer1.xml" ContentType="${WM}footer+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`],
+    ['_rels/.rels',X+`<Relationships xmlns="${PK}relationships"><Relationship Id="rId1" Type="${OD}officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="${PK}relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`],
+    ['docProps/core.xml',X+`<cp:coreProperties xmlns:cp="${PK}metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>${wx(p.name+': '+h.t)}</dc:title></cp:coreProperties>`],
+    ['word/_rels/document.xml.rels',X+`<Relationships xmlns="${PK}relationships"><Relationship Id="rId1" Type="${OD}styles" Target="styles.xml"/><Relationship Id="rId2" Type="${OD}numbering" Target="numbering.xml"/><Relationship Id="rId3" Type="${OD}footer" Target="footer1.xml"/>${urls.map((u,i)=>`<Relationship Id="link${i+1}" Type="${OD}hyperlink" Target="${wx(u)}" TargetMode="External"/>`).join('')}${media.map((_,i)=>`<Relationship Id="img${i+1}" Type="${OD}image" Target="media/image${i+1}.jpeg"/>`).join('')}</Relationships>`],
+    ...media.map((id,i)=>[`word/media/image${i+1}.jpeg`,pics.get(id).bytes]),
+    ['word/numbering.xml',X+`<w:numbering ${NS}><w:abstractNum w:abstractNumId="0"><w:multiLevelType w:val="hybridMultilevel"/><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="•"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="360" w:hanging="260"/></w:pPr></w:lvl></w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>`],
+    ['word/footer1.xml',X+`<w:ftr ${NS}>${wp(wr(p.name+' | '+h.t+' | Page ')+'<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>','Footer')}</w:ftr>`],
+    ['word/styles.xml',X+`<w:styles ${NS}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/>${sz(22)}<w:lang w:val="en-US"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="100" w:line="259" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style><w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>
+${st('Title','Title','<w:spacing w:after="60"/>',BOLD+sz(44),nx)}${st('Heading1','heading 1','<w:keepNext/><w:spacing w:before="320" w:after="120"/><w:outlineLvl w:val="0"/>',BOLD+sz(30),nx)}${st('Heading2','heading 2','<w:keepNext/><w:spacing w:before="160" w:after="60"/><w:outlineLvl w:val="1"/>',BOLD+sz(24),nx)}${st('NewPage','Heading 1 new page','<w:pageBreakBefore/>','',nx).replace('"Normal"/>','"Heading1"/>')}${st('After','After table','<w:spacing w:before="120"/>','')}${st('ListBullet','List Bullet','<w:numPr><w:numId w:val="1"/></w:numPr><w:spacing w:after="60"/>','')}${st('Footer','footer','<w:spacing w:after="0"/>','<w:color w:val="595959"/>'+sz(18))}
+<w:style w:type="table" w:styleId="Grid"><w:name w:val="Table Grid"/><w:basedOn w:val="TableNormal"/><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:rPr>${sz(20)}</w:rPr><w:tblPr><w:tblBorders>${['top','left','bottom','right','insideH','insideV'].map(x=>`<w:${x} w:val="single" w:sz="4" w:space="0" w:color="808080"/>`).join('')}</w:tblBorders><w:tblCellMar><w:top w:w="60" w:type="dxa"/><w:left w:w="100" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style></w:styles>`],
+    ['word/document.xml',X+`<w:document ${NS}><w:body>${wt(p.name,'Title')}${wp(wr(h===CH?h.t:h.t+' phase',BOLD+sz(26)))}${p.challenge?wl('Challenge',p.challenge):''}${wl('Team',p.team.join(', '))}${wl('Downloaded',nice(day()))}${made?wp(wr(made,'<w:i/>')):''}${body}${cites?wt('References for the methods','Heading1')+cites:''}${NOTE[h.id]?wt(NOTE[h.id]):''}<w:sectPr><w:footerReference w:type="default" r:id="rId3"/><w:pgSz ${wide?'w:w="15840" w:h="12240" w:orient="landscape"':'w:w="12240" w:h="15840"'}/><w:pgMar w:top="1080" w:right="1080" w:bottom="1080" w:left="1080" w:header="540" w:footer="540" w:gutter="0"/></w:sectPr></w:body></w:document>`]])}
+
+/* ---------- Events ---------- */
+const ACT={
+  tool:d=>open(d.k),add:d=>openForm({k:d.k,g:d.g},d.n?{needs:[d.n]}:d.r?{req:d.r,date:day()}:undefined),edit:d=>openForm({k:d.k,id:d.id}),close:()=>dlg.close(),
+  del(){const f=form;dlg.close();change(()=>{const p=cur();p[f.k]=p[f.k].filter(x=>x.id!==f.id)});toast('Deleted',1)},
+  vote:d=>change(()=>{const x=find(cur().ideas,d.id),m=myKey();x.votes=x.votes.includes(m)?x.votes.filter(v=>v!==m):[...x.votes,m]}),
+  choose:d=>change(()=>{const p=cur();p.chosen=p.chosen===d.id?'':d.id}),
+  prompt(){prompt++;draw()},
+  undo(){
+    if(TP){const d=tundo.pop();if(!d)return;$('toast').hidden=true;const now=snap(TP);if(d.some(x=>now.get(x.k)!==x.after)){toast(mate()+' has changed this since, so it was not undone.');return draw()}
+      return send(d.map(x=>({k:x.k,before:x.after,after:x.before})))}
+    if(!undo.length)return;adopt(JSON.parse(undo.pop()));save();$('toast').hidden=true;draw()},
+  projects,pnew(){leaveTeam();openForm({})},pedit:d=>openForm({id:d.id}),
+  popen(d){dlg.close();leaveTeam();db.cur=d.id;tabs={};save();draw();location.hash='overview'},
+  pdel(d){dlg.close();leaveTeam();change(()=>{db.projects=db.projects.filter(p=>p.id!==d.id)});toast('Project deleted',1)},
+  chal(d,b){if(!C?.S.user)return;const c=CHALLENGES.find(x=>x[0]===d.w),ts=teamsNow();if(!ts.length)return act(b.closest('.card'),()=>soloChallenge(c));
+    show(`<div class="stackd"><h2 id="dt">Start “${c[1]}”</h2><p class="soft">Choose who will work on it. A team shares one copy.</p><div>${ts.map((t,i)=>`<div class="proj"><b>${e(t.name)}</b><button id="ct-${i}" data-act="chalteam" data-w="${c[0]}" data-t="${e(t.id)}">${shared(t,c[1])?'Continue':'Start'}</button></div>`).join('')}<div class="proj"><b>Just me</b><button id="ct-me" data-act="chalme" data-w="${c[0]}">${online(c[1])||begun(c[1])?'Continue':'Start'}</button></div></div>${err}<div class="row"><button data-act="close">Cancel</button></div></div>`)},
+  chalme:(d,b)=>C?.S.user&&inDlg(b,()=>soloChallenge(CHALLENGES.find(x=>x[0]===d.w))),
+  practise(d){const[,n,,,make]=PRACTICE.find(x=>x[0]===d.w),has=practised(n);leaveTeam();if(has){db.cur=has.id;tabs={};save();draw()}else change(()=>{const p=make();db.projects.push(p);db.cur=p.id;tabs={}});location.hash='overview';scrollTo(0,0)},
+  psample(d){dlg.close();leaveTeam();change(()=>{const p=d.w==='lamp'?lamp():d.w==='jack'?jack():sample();db.projects.push(p);db.cur=p.id});location.hash='overview'},
+  psave:()=>saveFile(slug(cur())+'.json',JSON.stringify(cur(),null,1),'application/json'),
+  pcopy:()=>copy(JSON.stringify(cur())),pimport:()=>importText($('paste').value),
+  copyr:()=>copy($('rep').innerText,report(cur())),
+  async word(d){const p=cur(),h=[CH,...PH].find(x=>x.id===d.h),has=TP&&h.id==='ideate'&&p.ideas.some(x=>x.pics.length);if(has)toast('Preparing the document…');saveFile(slug(p)+'-'+h.id+'.docx',phaseDoc(h,p,has?await loadPics(p):undefined),DOCX)},
+  saver:()=>saveFile(slug(cur())+'-report.html',`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${e(cur().name)}</title><style>body{font:16px/1.5 sans-serif;max-width:800px;margin:40px auto;padding:0 16px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:6px;text-align:left;vertical-align:top}</style></head><body>${report(cur())}</body></html>`,'text/html')
+};
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');if(b)(ACT[b.dataset.act]||TEAM_ACT[b.dataset.act])?.(b.dataset,b)});
+document.addEventListener('change',ev=>{const t=ev.target;
+  if(t.id==='me'){db.me=t.value;save();draw()}
+  else if(t.id==='picfile'&&t.files.length)upload(t);
+  else if(t.id==='infofile'&&t.files[0])infoFile(t);
+  else if(t.id==='file'&&t.files[0])t.files[0].text().then(importText);
+  else if(t.dataset.cell)change(()=>{const p=cur();if(t.value==='')delete p.pugh[t.dataset.cell];else p.pugh[t.dataset.cell]=+t.value});
+  else if(t.dataset.set)change(()=>{cur()[t.dataset.set]=t.value})});
+addEventListener('hashchange',()=>{if(route()==='class')loadClass(location.hash.slice(7));if(route()==='admin')loadAdmin();draw();scrollTo(0,0);$('nav-'+route())?.scrollIntoView({block:'nearest',inline:'center'});$('main').focus({preventScroll:true})});
+addEventListener('storage',ev=>{if(ev.key===KEY&&ev.newValue){try{if(adopt(JSON.parse(ev.newValue))){undo=[];draw()}}catch{}}});
+
+function start(s){
+  let ok=false;try{ok=adopt(JSON.parse(localStorage.getItem(KEY)))}catch{}
+  if(!ok)ok=adopt(s?.db);
+  if(!ok){const p=sample();db={cur:p.id,me:'Maya',projects:[p]}}
+  tabs=s?.tabs||{};save();draw();$('nav-'+route())?.scrollIntoView({block:'nearest',inline:'center'});
+  if(s?.form&&!s.form.tid&&!s.form.team)openForm(s.form,s.draft);
+  connect().catch(x=>toast(x.message+'. Check your connection and reload.'));
+}
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({db,tabs,form,draft:form&&$('form')?values():null}));
+if(hot?.ready)hot.ready(start);else start(hot?.data);
+}
+</script>
+</body>
+</html>
