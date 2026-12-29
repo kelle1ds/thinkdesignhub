@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Access rule tests</title>
+<style>body{font:16px/1.5 system-ui;margin:24px;max-width:900px}.f{color:#b00020;font-weight:700}</style></head><body>
+<h1>Access rule tests</h1><p id="sum">Running…</p><ol id="out"></ol>
+<script type="module">
+import { makeDb } from './pg.js';
+const res = [];
+const log = (name, ok, extra = '') => { res.push({ name, ok: !!ok, extra }); const li = document.createElement('li'); li.textContent = (ok ? 'Pass: ' : 'FAIL: ') + name + (extra ? ' (' + extra + ')' : ''); if (!ok) li.className = 'f'; document.getElementById('out').append(li); };
+try {
+  const { pg, as, user } = await makeDb();
+  const q = async (...a) => (await as(...a)).rows;
+  const denied = async (name, ...a) => { try { const r = await as(...a); const n = r.rows.length || r.affectedRows || 0; log(name, n === 0, n ? 'got ' + n + ' rows' : 'no rows'); } catch (e) { log(name, /permission denied|row-level security|cannot be moved|violates|Only the author|reached its limit/.test(e.message), e.message); } };
+  const works = async (name, ...a) => { try { const r = await as(...a); const n = r.rows.length || r.affectedRows || 0; log(name, n > 0, n + ' rows'); return r.rows; } catch (e) { log(name, false, e.message); return []; } };
+  const TABLES = ['studio_projects', 'studio_entries', 'studio_votes', 'studio_comments'];
+
+  const ann = await user('ann@example.com', 'Ann'), ben = await user('ben@example.com', 'Ben'), eve = await user('eve@example.com', 'Eve'), tess = await user('tess@example.com', 'Tess');
+  const team = (await q(ann, `select create_team('Alpha') id`))[0].id, code = (await q(ann, `select join_code from teams`))[0].join_code;
+  const evil = (await q(eve, `select create_team('Evil') id`))[0].id;
+  await q(ben, `select join_team($1)`, [code]);
+  const pid = (await works('Ann adds a project', ann, `insert into studio_projects (team_id, name) values ($1, 'Can') returning id`, [team]))[0].id;
+  const add = `insert into studio_entries (project_id, kind, id, data) values ($1, 'ideas', $2, $3) returning *`;
+  const card = (await works('Ann adds a card', ann, add, [pid, 'c1', { title: 'Hoop' }]))[0];
+  log('The card records Ann as its author', card.created_by === ann);
+  await works('Single boxes are stored too', ann, `insert into studio_entries (project_id, kind, id, data) values ($1, 'scores', 'k1|c1', '{"v":4}') returning id`, [pid]);
+  await q(ann, `insert into studio_comments (project_id, kind, body) values ($1, 'project', 'Hello')`, [pid]);
+  await q(ann, `insert into studio_votes (project_id, entry_id) values ($1, 'c1')`, [pid]);
+
+  // Accounts and teams
+  const fails = async (name, re, ...a) => { try { await as(...a); log(name, false, 'it was allowed'); } catch (e) { log(name, re.test(e.message), e.message); } };
+  for (const t of ['profiles', 'teams', 'team_members', 'classes', 'site_roles']) await denied(`A signed-out visitor cannot read ${t}`, null, `select * from ${t}`);
+  for (const f of ['create_team(\'x\')', 'my_space()', 'join_team(\'x\')', 'ask_instructor()', 'site_overview()', 'site_usage()', 'site_storage()']) await fails(`A signed-out visitor cannot call ${f.split('(')[0]}`, /permission denied/, null, `select ${f}`);
+  log('Teammates see each other’s names, and outsiders do not', (await q(ben, `select name from profiles order by name`)).map(r => r.name).join() === 'Ann,Ben' && (await q(eve, `select name from profiles`)).map(r => r.name).join() === 'Eve');
+  await denied('An outsider cannot see the team or its code', eve, `select * from teams where id = $1`, [team]);
+  await denied('An outsider cannot see its members', eve, `select * from team_members where team_id = $1`, [team]);
+  await fails('Nobody can add themselves to a team without its code', /permission denied/, eve, `insert into team_members (team_id, user_id) values ($1, $2)`, [team, eve]);
+  await fails('A wrong code is refused', /No team has that code/, eve, `select join_team('00000-00000')`);
+  await fails('Nobody can make themselves an instructor or developer', /permission denied/, eve, `insert into site_roles (user_id, developer, instructor) values ($1, true, true)`, [eve]);
+  await fails('Nobody can approve themselves', /Only the developer/, eve, `select set_instructor($1, true)`, [eve]);
+  await fails('Nobody can call the developer setup from the app', /permission denied/, eve, `select private.make_developer('eve@example.com')`);
+  await fails('Nobody can see the site lists but the developer', /Only the developer/, eve, `select site_overview()`);
+  await fails('Nobody can see the usage numbers but the developer', /Only the developer/, eve, `select site_usage()`);
+  await fails('Nobody can see the storage numbers but the developer', /Only the developer/, eve, `select site_storage()`);
+  await fails('Only approved instructors can create a class', /Only approved instructors/, ann, `select create_class('x')`);
+  await fails('A member cannot remove others', /Only a team owner/, ben, `select remove_member($1, $2)`, [team, ann]);
+  await fails('A member cannot change the join code', /Only a team owner/, ben, `select reset_join_code($1)`, [team]);
+  await fails('A member cannot take over the team', /Only a team owner/, ben, `select make_leader($1, $2)`, [team, ben]);
+  await denied('Nobody can rename someone else', ben, `update profiles set name = 'x' where id = $1`, [ann]);
+  await works('People can fill in their own details', ben, `update profiles set title = 'Student', org = 'Test State' where id = $1 returning id`, [ben]);
+  await denied('Nobody can change someone else’s details', ben, `update profiles set org = 'x' where id = $1 returning id`, [ann]);
+  await denied('Details have a length limit', ben, `update profiles set org = repeat('x', 81) where id = $1`, [ben]);
+  log('Teammates see details, and outsiders do not', (await q(ann, `select org from profiles where id = $1`, [ben]))[0]?.org === 'Test State' && !(await q(eve, `select org from profiles where id = $1`, [ben])).length);
+
+  // Outsiders
+  for (const t of TABLES) { await denied(`An outsider sees nothing in ${t}`, eve, `select * from ${t}`); await denied(`A signed-out visitor cannot read ${t}`, null, `select * from ${t}`); await works(`A teammate can read ${t}`, ben, `select * from ${t}`); }
+  await denied('An outsider cannot add a card', eve, add, [pid, 'x', { title: 'x' }]);
+  await denied('An outsider cannot edit a card', eve, `update studio_entries set data = '{}' where project_id = $1`, [pid]);
+  await denied('An outsider cannot overwrite a card by upsert', eve, `insert into studio_entries (project_id, kind, id, data) values ($1, 'ideas', 'c1', '{}') on conflict (project_id, kind, id) do update set data = excluded.data returning id`, [pid]);
+  await denied('An outsider cannot vote', eve, `insert into studio_votes (project_id, entry_id) values ($1, 'c1') returning entry_id`, [pid]);
+  await denied('An outsider cannot comment', eve, `insert into studio_comments (project_id, kind, body) values ($1, 'project', 'x') returning id`, [pid]);
+  await denied('An outsider cannot rename the project', eve, `update studio_projects set name = 'x' where id = $1`, [pid]);
+  await denied('An outsider cannot add a project to the team', eve, `insert into studio_projects (team_id, name) values ($1, 'x') returning id`, [team]);
+  const ep = (await q(eve, `insert into studio_projects (team_id, name) values ($1, 'E') returning id`, [evil]))[0].id;
+  await denied('A project cannot be moved between teams', eve, `update studio_projects set team_id = $1 where id = $2`, [team, ep]);
+
+  // Teammates
+  const e2 = (await works('Ben edits the card at version 1', ben, `update studio_entries set data = '{"title":"Hoop 2"}' where project_id = $1 and id = 'c1' and rev = 1 returning *`, [pid]))[0];
+  log('Version goes up, author stays Ann, editor is Ben', Number(e2.rev) === 2 && e2.created_by === ann && e2.updated_by === ben);
+  await denied('An edit from the old version is refused', ann, `update studio_entries set data = '{}' where project_id = $1 and id = 'c1' and rev = 1 returning *`, [pid]);
+  await denied('Nobody can forge an author', ben, `insert into studio_entries (project_id, kind, id, data, created_by) values ($1, 'ideas', 'z', '{}', $2) returning id`, [pid, ann]);
+  await denied('Nobody can set a version by hand', ben, `update studio_entries set rev = 1 where id = 'c1'`);
+  await denied('Nobody can hard-delete a card', ben, `delete from studio_entries where id = 'c1'`);
+  await denied('Nobody can hard-delete a project', ben, `delete from studio_projects where id = $1`, [pid]);
+  await denied('Nobody can vote as someone else', ben, `insert into studio_votes (project_id, entry_id, user_id) values ($1, 'c1', $2) returning entry_id`, [pid, ann]);
+  await denied('Nobody can change someone else’s vote', ben, `update studio_votes set active = false where user_id = $1`, [ann]);
+  await denied('A card cannot be moved', ben, `update studio_entries set kind = 'models' where id = 'c1'`);
+  await denied('Unknown kinds of card are refused', ben, `insert into studio_entries (project_id, kind, id, data) values ($1, 'hack', 'h', '{}') returning id`, [pid]);
+  await denied('Oversized cards are refused', ben, add, [pid, 'big', { title: 'x'.repeat(41000) }]);
+  await works('The longest text the app allows fits, in any alphabet', ben, `insert into studio_entries (project_id, kind, id, data) values ($1, 'people', 'long', $2) returning id`, [pid, { quote: '木'.repeat(4000), saw: '木'.repeat(4000) }]);
+
+  // The instructor
+  await pg.query(`select private.apply_instructor($1, true)`, [tess]); await pg.query(`select private.apply_instructor($1, true)`, [eve]);
+  await q(tess, `select create_class('ID 330')`); await q(eve, `select create_class('Other')`);
+  await fails('A member who is not the leader cannot put the team in a class', /Only a team owner/, ben, `select join_class($1, 'x')`, [team]);
+  for (const t of TABLES) await denied(`Before the team joins the class, the instructor sees nothing in ${t}`, tess, `select * from ${t}`);
+  await q(ann, `select join_class($1, $2)`, [team, (await q(tess, `select join_code from classes`))[0].join_code]);
+  for (const t of TABLES) { await works(`Then the instructor can read ${t}`, tess, `select * from ${t}`); await denied(`Another instructor cannot read ${t}`, eve, `select * from ${t} where ${t === 'studio_projects' ? 'id' : 'project_id'} = $1`, [pid]); }
+  await denied('The instructor cannot add a card', tess, add, [pid, 't', { title: 'x' }]);
+  await denied('The instructor cannot edit a card', tess, `update studio_entries set data = '{}' where project_id = $1`, [pid]);
+  await denied('The instructor cannot vote', tess, `insert into studio_votes (project_id, entry_id) values ($1, 'c1') returning entry_id`, [pid]);
+  await denied('The instructor cannot rename the project', tess, `update studio_projects set name = 'x' where id = $1`, [pid]);
+  await denied('The instructor cannot add a project', tess, `insert into studio_projects (team_id, name) values ($1, 'x') returning id`, [team]);
+  const say = `insert into studio_comments (project_id, kind, target, body) values ($1, 'ideas', 'c1', $2) returning *`;
+  const c1 = (await works('The instructor comments', tess, say, [pid, 'Why?']))[0], c2 = (await works('A student replies', ben, say, [pid, 'Because.']))[0];
+  log('Only the instructor’s is marked as from the instructor', c1.from_instructor === true && c2.from_instructor === false);
+  await denied('A student cannot pose as the instructor', ben, `insert into studio_comments (project_id, kind, body, from_instructor) values ($1, 'project', 'A+', true) returning id`, [pid]);
+  await denied('Nobody can reword a comment', ben, `update studio_comments set body = 'x' where id = $1`, [c1.id]);
+  await denied('A student cannot delete the instructor’s comment', ben, `update studio_comments set deleted = true where id = $1`, [c1.id]);
+  await works('A student can mark it as done', ben, `update studio_comments set done = true where id = $1 returning id`, [c1.id]);
+  await works('An author can delete their own', ben, `update studio_comments set deleted = true where id = $1 returning id`, [c2.id]);
+  await denied('Blank comments are refused', ben, say, [pid, '  ']);
+
+  // Removing an instructor pauses the class
+  await pg.query(`select private.make_developer('dev@example.com')`).then(() => log('An unknown developer address is refused', false), e => log('An unknown developer address is refused', /No confirmed account/.test(e.message)));
+  const dev = await user('dev@example.com', 'Dev'); await pg.query(`select private.make_developer('dev@example.com')`);
+  log('The developer sees accounts and teams', (await q(dev, `select site_overview() o`))[0].o.accounts.length === 5);
+  await denied('But not projects', dev, `select * from studio_projects`); await denied('Or cards', dev, `select * from studio_entries`);
+  await q(dev, `select set_instructor($1, false)`, [tess]); await denied('A removed instructor can no longer read', tess, `select * from studio_entries`);
+  await q(dev, `select set_instructor($1, true)`, [tess]); await works('And can again once approved', tess, `select * from studio_entries`);
+
+  // Usage numbers: compare before and after adding work with known dates
+  { await fails('An instructor cannot see the usage numbers', /Only the developer/, tess, `select site_usage()`);
+    const use = async z => (await q(dev, z ? `select site_usage($1) u` : `select site_usage() u`, z ? [z] : []))[0].u, was = await use(), last = `date_trunc('week', now()) - interval '3 days'`, old = `now() - interval '20 days'`;
+    const [P1, P2, P3, P4] = (await pg.query(`insert into studio_projects (team_id, name, created_by, created_at, deleted, sample) select $2, 'Secret ' || n, $1, ${last}, n = 3, n = 4 from generate_series(1, 4) n returning id`, [ann, team])).rows.map(x => x.id);
+    const put = (p, k, i, who, at, gone = false) => pg.query(`insert into studio_entries (project_id, kind, id, data, created_by, updated_by, created_at, updated_at, deleted) values ($1, $2, $3, '{"text":"Private words"}', $4, $4, ${at}, ${at}, $5)`, [p, k, i, who, gone]);
+    await put(P1, 'brief', 'b1', ann, last); await put(P1, 'people', 'u1', ann, last); await put(P1, 'body', 'u2', ben, last); await put(P1, 'ideas', 'u3', ben, last, true); await put(P1, 'scores', 'k|c', ben, last);
+    await put(P2, 'brief', 'b1', ann, last + ` + interval '2 hours'`); await put(P2, 'boards', 'u4', ann, old); await put(P3, 'parts', 'u5', ann, last); await put(P4, 'cmf', 'u6', ann, last);
+    const now = await use(), d = f => (+f(now) || 0) - (+f(was) || 0), ph = (k, f) => d(x => x.phases?.[k]?.[f]);
+    log('Usage lists eight weeks, newest first', now.weeks.length === 8 && now.weeks.every((w, i) => !i || w.week < now.weeks[i - 1].week) && now.weeks.every(w => new Date(w.week + 'T12:00Z').getUTCDay() === 1), JSON.stringify(now.weeks));
+    log('Last week counts cards, not single boxes or the worked example', d(x => x.weeks[1].cards) === 4 && d(x => x.weeks[1].projects) === 3 && now.weeks[1].people === 2, JSON.stringify(now.weeks[1]));
+    log('This week is unchanged by last week’s work', ['people', 'cards', 'projects', 'accounts'].every(k => d(x => x.weeks[0][k]) === 0));
+    log('Deleted projects and worked examples are left out of the total', d(x => x.projects) === 2);
+    log('Answers that came with a starter brief do not count as work', ph('brief', 'projects') === 1 && ph('brief', 'cards') === 0, JSON.stringify([was.phases, now.phases]));
+    log('Phases count projects that have work there', ph('research', 'projects') === 1 && ph('research', 'cards') === 2 && ph('develop', 'projects') === 1 && ph('develop', 'cards') === 0 && ph('present', 'cards') === 1 && ph('ideate', 'cards') === 0 && ph('detail', 'projects') === 0, JSON.stringify([was.phases, now.phases]));
+    log('Usage holds no names or text', !/Secret|Private|Alpha|Ann|example/.test(JSON.stringify(now)));
+    log('A made-up time zone is ignored', (await use('Nowhere/Land')).weeks[0].week === now.weeks[0].week);
+    const row = (await q(dev, `select site_overview() o`))[0].o.teams.find(t => t.name === 'Alpha'); log('The team list shows projects and last activity', row.projects >= 3 && Date.parse(row.last) > 0, JSON.stringify(row));
+    await pg.query(`delete from studio_projects where id = any($1)`, [[P1, P2, P3, P4]]); }
+
+  // Storage numbers
+  { const room = async () => (await q(dev, `select site_storage() s`))[0].s, none = await room();
+    log('With no pictures, storage reports zero', none.pictures === 0 && none.bytes === 0 && none.largest.length === 0 && none.left_files === 0 && none.max_pictures === 3000, JSON.stringify(none));
+    log('The database size covers the whole server', none.database > 1e6 && none.database === Number((await pg.query(`select sum(pg_database_size(oid)) n from pg_database`)).rows[0].n), none.database);
+    const ps = (await pg.query(`insert into studio_projects (team_id, name, deleted) select (select id from teams where name = 'Alpha'), 'Secret ' || n, n = 2 from generate_series(1, 7) n returning id`)).rows.map(x => x.id);
+    const file = (folder, size, bucket = 'studio') => pg.query(`insert into storage.objects (bucket_id, name, metadata) values ($1, $2 || '/' || gen_random_uuid() || '.jpg', $3::jsonb)`, [bucket, folder, size === null ? null : JSON.stringify({ size, mimetype: 'image/jpeg' })]);
+    await file(ps[0], 100); await file(ps[0], 250); await file(ps[1], 900); for (const p of ps.slice(2)) await file(p, 10);
+    await file('99999999-2222-4333-8444-555555555555', 40); await file(ps[0], null);
+    await pg.query(`insert into storage.buckets (id, name) values ('other', 'other')`); await file('x', 5000, 'other');
+    const s = await room();
+    log('Storage adds up every file, in any store', s.bytes === 100 + 250 + 900 + 50 + 40 + 5000 && s.pictures === 10, JSON.stringify(s));
+    log('The five largest projects come first, by size', s.largest.length === 5 && s.largest[0].bytes === 900 && s.largest[0].deleted && s.largest[1].bytes === 350 && s.largest[1].files === 3 && !s.largest[1].deleted, JSON.stringify(s.largest));
+    log('They are listed by team, never by project', s.largest.every(x => x.who === 'Alpha' && !x.solo) && !/Secret/.test(JSON.stringify(s)) && !ps.some(p => JSON.stringify(s).includes(p)));
+    log('Pictures without a project are counted apart', s.left_files === 1 && s.left_bytes === 40);
+    await fails('An instructor cannot see the storage numbers', /Only the developer/, tess, `select site_storage()`);
+    await pg.query(`delete from storage.objects`); await pg.query(`delete from storage.buckets where id = 'other'`); await pg.query(`delete from studio_projects where id = any($1)`, [ps]); }
+
+  // The developer's deletions
+  { const no = async (name, re, ...a) => { try { const r = await as(...a); log(name, false, JSON.stringify(r.rows)); } catch (e) { log(name, re.test(e.message), re.test(e.message) ? '' : e.message); } }, none = crypto.randomUUID();
+    const zoe = await user('zoe@example.com', 'Zoe'), yan = await user('yan@example.com', 'Yan'), kim = await user('kim@example.com', 'Kim');
+    const tick = () => new Promise(r => setTimeout(r, 15));   // so that no two records share a time, which would leave their order to chance
+    const tz = (await q(zoe, `select create_team('Zeta') id`))[0].id, jc = (await q(zoe, `select join_code from teams where id = $1`, [tz]))[0].join_code; await q(yan, `select join_team($1)`, [jc]); await tick(); await q(kim, `select join_team($1)`, [jc]);
+    const pz = (await q(zoe, `insert into studio_projects (team_id, name) values ($1, 'Zed') returning id`, [tz]))[0].id, pk = (await tick(), await q(zoe, `insert into studio_projects (team_id, name) values ($1, 'Kept') returning id`, [tz]))[0].id, note = `insert into studio_entries (project_id, kind, id, data) values ($1, 'ideas', $2, '{"text":"Mine"}') returning id`; await q(zoe, note, [pz, 'z1']); await q(zoe, note, [pk, 'z2']);
+    const img = p => p + '/' + crypto.randomUUID() + '.jpg', i1 = img(pz), i2 = img(pk); await q(zoe, `insert into studio_entries (project_id, kind, id, data) values ($1, 'scores', 'k|c', '{"v":3}') returning id`, [pz]); for (const i of [i1, i2]) await q(zoe, `insert into storage.objects (bucket_id, name) values ('studio', $1)`, [i]);
+    const calls = [[`site_projects($1)`, [tz]], [`site_hide_project($1, true)`, [pz]], [`site_delete_project($1)`, [pz]], [`site_hide_team($1, true)`, [tz]], [`site_delete_team($1)`, [tz]], [`site_delete_account($1, 'yan@example.com')`, [yan]], [`site_left_behind()`, []]];
+    for (const [who, u] of [['A team leader', zoe], ['An instructor', tess]]) for (const [f, a] of calls) await no(`${who} cannot call ${f.split('(')[0]}`, /Only the developer/, u, `select ${f}`, a);
+    for (const [f, a] of calls) await no(`A signed-out visitor cannot call ${f.split('(')[0]}`, /permission denied/, null, `select ${f}`, a);
+    await no('Nobody can hide a team by hand', /permission denied/, zoe, `update teams set deleted_at = now() where id = $1`, [tz]);
+    const l = (await q(dev, `select site_projects($1) p`, [tz]))[0].p; log('The developer sees names and counts, not content', l.length === 2 && l[0].name === 'Zed' && l[0].cards === 1 && l[0].pictures === 1 && !/Mine/.test(JSON.stringify(l)), JSON.stringify(l));
+    await denied('But still cannot read the cards', dev, `select * from studio_entries where project_id = $1`, [pz]); await denied('Or see pictures of a project that exists', dev, `select * from storage.objects where name = $1`, [i1]); await denied('Or remove them', dev, `delete from storage.objects where name = $1`, [i1]);
+    await no('A project cannot be deleted for good in one step', /has been restored/, dev, `select site_delete_project($1)`, [pz]); await no('Nor can a team', /has been restored/, dev, `select site_delete_team($1)`, [tz]);
+    await q(dev, `select site_hide_project($1, true)`, [pz]); log('A deleted project is marked, as when the team deletes it', (await q(yan, `select deleted from studio_projects where id = $1`, [pz]))[0].deleted); await q(dev, `select site_delete_project($1)`, [pz]);
+    log('For good means the cards go too', !(await pg.query(`select 1 from studio_entries where project_id = $1`, [pz])).rows.length && (await pg.query(`select 1 from studio_entries where project_id = $1`, [pk])).rows.length === 1);
+    log('Its pictures are now listed as left behind, and no others', JSON.stringify((await q(dev, `select site_left_behind() n`))[0].n) === JSON.stringify([i1])); await denied('Others cannot see or remove those', zoe, `delete from storage.objects where name = $1`, [i1]); await works('The developer can remove them', dev, `delete from storage.objects where name = $1`, [i1]); await denied('A made-up project cannot be filled', dev, `insert into storage.objects (bucket_id, name) values ('studio', $1)`, [img(none)]);
+    const kz = (await q(tess, `select create_class('Zeta class') id`))[0].id, kc = (await q(tess, `select join_code from classes where id = $1`, [kz]))[0].join_code; await q(zoe, `select join_class($1, $2)`, [tz, kc]); log('Before, the instructor can read the team', (await q(tess, `select 1 from studio_entries where project_id = $1`, [pk])).length === 1);
+    await q(dev, `select site_hide_team($1, true)`, [tz]);
+    for (const [who, u] of [['Its leader', zoe], ['A member', yan], ['Its instructor', tess]]) for (const [t, w] of [['teams', 'id'], ['team_members', 'team_id'], ['studio_projects', 'team_id']]) await denied(`${who} cannot see a deleted team in ${t}`, u, `select * from ${t} where ${w} = $1`, [tz]);
+    for (const [who, u] of [['Its leader', zoe], ['Its instructor', tess]]) { await denied(`${who} cannot read its cards`, u, `select * from studio_entries where project_id = $1`, [pk]); await denied(`${who} cannot see its pictures`, u, `select * from storage.objects where name = $1`, [i2]); }
+    await denied('Nobody can add a card to it', zoe, note, [pk, 'late']); await denied('Or change one', zoe, `update studio_entries set data = '{}' where project_id = $1`, [pk]); await denied('Or restore a project in it', zoe, `update studio_projects set deleted = false where id = $1`, [pk]); await no('Its join code stops working', /No team has that code/, eve, `select join_team($1)`, [jc]); await denied('Teammates no longer see each other through it', yan, `select * from profiles where id = $1`, [zoe]); await denied('Nor does the instructor see them', tess, `select * from profiles where id = $1`, [zoe]);
+    { const o = (await q(dev, `select site_overview() o`))[0].o, t = o.teams.find(x => x.id === tz); log('The developer still sees it, marked as deleted', !!t.removed && +o.accounts.find(x => x.id === zoe).leads === 0 && +o.classes.find(x => x.name === 'Zeta class').teams === 0, JSON.stringify(t)); }
+    await q(dev, `select site_hide_team($1, false)`, [tz]); log('Restoring gives everything back', (await q(yan, `select 1 from studio_entries where project_id = $1`, [pk])).length === 1 && (await q(tess, `select 1 from studio_entries where project_id = $1`, [pk])).length === 1 && (await q(zoe, `select 1 from storage.objects where name = $1`, [i2])).length === 1);
+    const gone = `select site_delete_account($1, $2)`; await no('The wrong address deletes nobody', /not the email address/, dev, gone, [zoe, 'yan@example.com']); await no('A missing address deletes nobody', /not the email address/, dev, gone, [zoe, null]); await no('The developer cannot delete their own account', /cannot be deleted here/, dev, gone, [dev, 'dev@example.com']); await no('An unknown account is reported', /no longer exists/, dev, gone, [none, 'x']); log('All three are still there', (await pg.query(`select 1 from auth.users where id = any($1)`, [[zoe, yan, dev]])).rows.length === 3);
+    const sz = (await q(zoe, `select my_space() id`))[0].id, pown = (await q(zoe, `insert into studio_projects (team_id, name) values ($1, 'Solo') returning id`, [sz]))[0].id; await no('Someone’s own space cannot be deleted as a team', /no longer exists/, dev, `select site_hide_team($1, true)`, [sz]); log('Own projects are listed by person', (await q(dev, `select site_projects($1) p`, [zoe]))[0].p.map(x => x.id).join() === pown);
+    await q(dev, gone, [zoe, ' ZOE@example.com ']); log('The account, its profile and its own projects are gone', !(await pg.query(`select 1 from auth.users where id = $1 union all select 1 from profiles where id = $1`, [zoe])).rows.length && !(await pg.query(`select 1 from studio_projects where id = $1`, [pown])).rows.length);
+    log('The team keeps the card, without a name', (await q(yan, `select created_by from studio_entries where project_id = $1`, [pk]))[0].created_by === null); log('The longest-standing member leads the team', (await q(yan, `select user_id from team_members where team_id = $1 and role = 'owner'`, [tz])).map(x => x.user_id).join() === yan);
+    await denied('A deleted person’s open window can do nothing', zoe, `select * from teams`); await q(dev, `select site_hide_team($1, true)`, [tz]); await q(dev, `select site_delete_team($1)`, [tz]); log('A team deleted for good takes its projects, not its people', !(await pg.query(`select 1 from studio_projects where id = $1`, [pk])).rows.length && (await pg.query(`select 1 from profiles where id = any($1)`, [[yan, kim]])).rows.length === 2);
+    await pg.query(`delete from storage.objects`); await q(tess, `select delete_class($1)`, [kz]); await pg.query(`delete from auth.users where id = any($1)`, [[yan, kim]]); }
+
+  // Pictures
+  const id = '11111111-2222-4333-8444-555555555555', path = `${pid}/${id}.jpg`, other = n => `${pid}/${id.replace('1', n)}.jpg`, put = `insert into storage.objects (bucket_id, name) values ('studio', $1)`, see = `select name from storage.objects where name = $1`, rm = `delete from storage.objects where name = $1`;
+  log('The picture store is private, for JPEGs up to 300 KB', (await pg.query(`select not public and file_size_limit = 307200 and allowed_mime_types = array['image/jpeg'] ok from storage.buckets where id = 'studio'`)).rows[0].ok);
+  await works('A member adds a picture', ann, put, [path]); await works('A teammate sees it', ben, see, [path]); await works('The instructor sees it', tess, see, [path]);
+  for (const [n, who, x] of [['An outsider', eve, 2], ['A signed-out visitor', null, 3]]) { await denied(n + ' cannot see it', who, see, [path]); await denied(n + ' cannot add one', who, put, [other(x)]); await denied(n + ' cannot remove it', who, rm, [path]); }
+  await denied('The instructor cannot add one', tess, put, [other(4)]); await denied('The instructor cannot remove one', tess, rm, [path]);
+  await denied('A picture cannot be moved', ann, `update storage.objects set name = 'x' where name = $1`, [path]);
+  for (const bad of ['loose.jpg', 'x/' + id + '.jpg', pid + '/a.html', pid + '/../' + id + '.jpg', path + '/x']) await denied('An unexpected path is refused: ' + bad.replace(pid, 'project'), ann, put, [bad]);
+  await pg.query(`insert into storage.objects (bucket_id, name) select 'studio', $1 || '/' || gen_random_uuid() || '.jpg' from generate_series(1, 99)`, [pid]);
+  await denied('A project holds at most 100', ann, put, [other(5)]);
+  await works('A member removes one', ann, rm, [path]); await works('Then there is room again', ann, put, [path]);
+
+  // Leaving
+  await q(ann, `select leave_class($1)`, [team]);
+  for (const t of TABLES) await denied(`After leaving the class, the instructor sees nothing in ${t}`, tess, `select * from ${t}`);
+  await q(ann, `select remove_member($1, $2)`, [team, ann]);
+  await denied('Someone who left the team can no longer read it', ann, `select * from studio_entries`);
+  await denied('Or add to it', ann, add, [pid, 'late', { title: 'x' }]);
+  await pg.query(`delete from auth.users where id = $1`, [ann]);
+  const left = (await q(ben, `select * from studio_entries where id = 'c1'`))[0];
+  log('Deleting an account keeps the team’s cards and drops the name', left && left.created_by === null && left.data.title === 'Hoop 2');
+  const sue = await user('sue@example.com', 'Sue'), own = (await q(sue, `select my_space() id`))[0].id, sp = (await works('A person working alone has online projects', sue, `insert into studio_projects (team_id, name) values ($1, 'Solo') returning id`, [own]))[0].id;
+  await denied('Others cannot see them', ben, `select * from studio_projects where id = $1`, [sp]);
+  await pg.query(`delete from auth.users where id = $1`, [sue]); log('Deleting that account deletes them', !(await pg.query(`select 1 from studio_projects where id = $1`, [sp])).rows.length);
+  log('Live updates are on for all four tables', (await pg.query(`select tablename from pg_publication_tables where pubname = 'supabase_realtime' and tablename like 'studio%'`)).rows.length === 4);
+} catch (e) { log('Test run crashed', false, e.message); }
+const bad = res.filter(r => !r.ok);
+document.getElementById('sum').textContent = `Finished: ${res.length - bad.length} of ${res.length} passed`;
+window.RESULT = { total: res.length, failed: bad };
+</script></body></html>
