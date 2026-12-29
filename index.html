@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Think Design Hub</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Two guided design workspaces for students and teams: Product Design Studio and Design Challenge Studio.">
+<link rel="canonical" href="https://thinkdesignhub.com/">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;600;700&family=Figtree:wght@400;600;800&family=Patrick+Hand&display=swap">
+<style>
+/* Each half looks like the app it opens: ink on yellow tracing paper, and sticky notes on a blue wall. */
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100dvh;display:flex;flex-direction:column;background:#fff;color:#1b1a17;color-scheme:light;font:16px/1.5 Barlow,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+h1,h2,p,ol{margin:0}
+header,footer{padding:20px max(4vw,16px)}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 24px}
+h1{font:700 34px/1.05 'Barlow Semi Condensed',Barlow,system-ui,sans-serif}
+header p{font-size:17px}
+main{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+section{display:flex;flex-direction:column;padding:clamp(24px,3.4vw,52px) max(4vw,16px)}
+.art{flex:1;display:grid;align-items:center;min-height:clamp(230px,32vw,400px);margin-bottom:28px}
+h2{font-size:clamp(34px,4.2vw,52px);line-height:1.05;text-wrap:balance}
+section>p{max-width:46ch;margin-top:12px;font-size:17px}
+a.go{align-self:start;display:inline-flex;align-items:center;min-height:48px;margin-top:22px;padding:10px 20px;font-weight:700;text-decoration:none}
+a.go:focus-visible,footer a:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+@media(hover:hover){a.go:hover{text-decoration:underline;text-underline-offset:4px}}
+.product{background:#f6d451}
+.product h2{font-family:'Barlow Semi Condensed',Barlow,system-ui,sans-serif;font-weight:700}
+.product .go{background:#1b1a17;color:#f6d451;border-radius:4px}
+.product svg{display:block;width:100%;max-height:400px}
+.challenge{background:#2c46d6;color:#fff;font-family:Figtree,system-ui,sans-serif}
+.challenge h2{font-weight:800;letter-spacing:-.02em}
+.challenge .go{background:#fff;color:#14151c;border-radius:8px}
+ol{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,1.4vw,20px)}
+li{min-height:clamp(112px,12vw,164px);padding:14px 12px;background:var(--c);color:#14151c;rotate:var(--r);box-shadow:3px 6px 0 #0003}
+li b{display:block;font-size:clamp(16px,1.6vw,21px);line-height:1.1;font-weight:800;margin-bottom:8px}
+li span{font:clamp(16px,1.4vw,19px)/1.2 'Patrick Hand',cursive}
+footer{font-size:14px;color:#5d5a50}footer p{max-width:100ch}footer b{color:#1b1a17}footer a{color:inherit;text-underline-offset:3px}
+@media(max-width:680px){main{grid-template-columns:minmax(0,1fr)}.art{flex:none;min-height:0}.product svg{max-height:260px}}
+</style>
+</head>
+<body>
+<header><h1>Think Design Hub</h1><p>Two guided workspaces that take students and teams from a problem to a design.</p></header>
+<main>
+  <section class="product">
+    <div class="art"><svg viewBox="2 0 196 140" role="img" aria-label="Ink drawing of a watering can with a tall hoop handle">
+      <g stroke="#2f78ad" opacity=".75"><path d="M4 126H196M100 6V138M40 80H164" stroke-dasharray="6 4"/></g>
+      <path d="M68 88C54 -4 146 -4 134 86" fill="none" stroke="#1b1a17" stroke-width="9" stroke-linecap="round"/><path d="M68 88C54 -4 146 -4 134 86" fill="none" stroke="#fffdf4" stroke-width="5.6" stroke-linecap="round"/>
+      <g fill="#fffdf4" stroke="#1b1a17" stroke-width="2.3" stroke-linejoin="round"><path d="M59 112C34 104 32 66 12 50L19 42C42 58 46 88 66 90Z"/><path d="M58 126C48 92 68 80 98 80H122C142 80 150 100 142 126Z"/></g>
+      <g stroke="#1b1a17" stroke-width="1.1" opacity=".6"><path d="M118 122l14-24M112 122l16-28M124 122l10-17"/></g>
+      <path d="M156 18V126M151 18h10M151 126h10" fill="none" stroke="#b92a16" stroke-width="2"/>
+    </svg></div>
+    <h2>Product Design Studio</h2>
+    <p>For product and industrial design students. Seven phases, from the brief to the final presentation, with sketches, models, materials and manufacturing.</p>
+    <a class="go" href="productdesign/">Open Product Design Studio</a>
+  </section>
+  <section class="challenge">
+    <div class="art"><ol>
+      <li style="--c:#ffe14d;--r:-1.2deg"><b>Empathize</b><span>Who are we designing for?</span></li>
+      <li style="--c:#ff9ec4;--r:.9deg"><b>Define</b><span>What problem is worth solving?</span></li>
+      <li style="--c:#8fd6ff;--r:-.6deg"><b>Ideate</b><span>What could we make?</span></li>
+      <li style="--c:#ffb866;--r:1.1deg"><b>Prototype</b><span>What do we need to learn?</span></li>
+      <li style="--c:#d3c0ff;--r:-1deg"><b>Test</b><span>Does it meet the need?</span></li>
+      <li style="--c:#ffa28f;--r:.7deg"><b>Implement</b><span>How does it reach people?</span></li>
+    </ol></div>
+    <h2>Design Challenge Studio</h2>
+    <p>For engineering senior design and other project teams. Six phases, from interviews to a tested design, with needs, requirements and results linked together.</p>
+    <a class="go" href="designchallenge/">Open Design Challenge Studio</a>
+  </section>
+</main>
+<footer><p>Try a demonstration project in either one without an account. Each app has its own sign-in, so an account in one does not work in the other.</p>
+<p style="margin-top:8px">Created by <b>David Kelley</b>, School of Engineering and Technology, Central Michigan University. Licensed under a <a rel="license" href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0 International License (CC BY 4.0)</a>.</p></footer>
+</body>
+</html>
