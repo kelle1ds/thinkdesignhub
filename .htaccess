@@ -13,3 +13,11 @@ Header set Cache-Control "no-cache"
 Header unset Expires
 </FilesMatch>
 </IfModule>
+
+# Keep the apps' test pages out of search results.
+<IfModule mod_setenvif.c>
+SetEnvIf Request_URI "/tests/" IS_TEST
+<IfModule mod_headers.c>
+Header set X-Robots-Tag "noindex" env=IS_TEST
+</IfModule>
+</IfModule>
