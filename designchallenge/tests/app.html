@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Two-user app tests</title>
+<style>body{font:15px/1.45 system-ui;margin:16px}.f{color:#b00020;font-weight:700}div{display:flex;gap:12px}iframe{flex:1;height:760px;border:1px solid #888}</style></head><body>
+<h1>Two-user app tests</h1><p id="sum">Running…</p><div id="frames"></div><ol id="out"></ol>
+<script type="module">
+import { makeDb } from './pg.js';
+import { makeServer } from './fake-supabase.js';
+const res = [], wait = ms => new Promise(r => setTimeout(r, ms));
+const log = (name, ok, extra = '') => { res.push({ name, ok, extra }); const li = document.createElement('li'); li.textContent = (ok ? 'Pass: ' : 'FAIL: ') + name + (ok ? '' : ' (' + extra + ')'); if (!ok) li.className = 'f'; document.getElementById('out').append(li); };
+const until = async (f, ms = 3000) => { for (const t = Date.now(); Date.now() - t < ms;) { try { const v = f(); if (v) return v; } catch {} await wait(20); } return false; };
+const check = async (name, f, extra) => { const v = await until(f); log(name, !!v, v ? '' : (extra ? extra() : 'timed out')); return v; };
+try {
+  const base = await makeDb(), server = await makeServer(base), html = await (await fetch('../index.html', { cache: 'no-store' })).text(), code = await (await fetch('../cloud.js', { cache: 'no-store' })).text();
+  async function launch(store = {}) {
+    const c = server.createClient(), f = document.createElement('iframe'); document.getElementById('frames').append(f);
+    const w = f.contentWindow, errors = [];
+    w.HOOK = { client: c, store, errors };
+    // Each copy gets its own storage and client, as if on its own computer.
+    const boot = `<script>{const h=window.HOOK;Object.defineProperty(window,'localStorage',{value:{getItem:k=>h.store[k]??null,setItem:(k,v)=>{h.store[k]=String(v)},removeItem:k=>{delete h.store[k]}}});addEventListener('error',e=>h.errors.push(e.message));addEventListener('unhandledrejection',e=>h.errors.push(String(e.reason)));window.DT_CONFIG={url:'x',key:'sb_publishable_test'};window.supabase={createClient:()=>h.client.sb}}<\/script><script>${code}<\/script>`;
+    w.document.open(); w.HOOK = { client: c, store, errors };
+    w.document.write(html.replace('<script src="config.js"></' + 'script>', '').replace('<script src="cloud.js"></' + 'script>', () => boot)); w.document.close();
+    const q = s => w.document.querySelector(s), qa = s => [...w.document.querySelectorAll(s)];
+    const u = { c, w, q, qa, f, errors, store,
+      click: async s => { const b = await until(() => { const x = typeof s === 'string' ? q(s) : s(); return x && !x.disabled && x; }); if (!b) throw new Error('No button ' + s); b.click(); await wait(30); },
+      fill: (s, v) => { const x = q(s); if (!x) throw new Error('No field ' + s); x.value = v; },
+      submit: async s => { q(s).requestSubmit(); await wait(30); },
+      text: () => q('main').innerText, dlg: () => q('#dlg').open ? q('#dlg').innerText : '', go: async h => { w.location.hash = h; await wait(80); },
+      btn: t => qa('#dlg button').find(b => b.textContent.trim() === t), card: t => qa('.card,.note').find(x => x.innerText.includes(t)),
+      saved: () => until(() => q('#sync').textContent === 'Saved') };
+    return u;
+  }
+  const signUp = async (u, name) => { await until(() => !u.q('#acct').hidden); await u.click('#acct'); await u.click(() => u.btn('Create an account')); u.fill('#a-name', name); u.fill('#a-email', name.toLowerCase() + '@example.com'); u.fill('#a-pw', 'test-only-pass'); await u.submit('#signup'); await until(() => u.q('#tcreate')); };
+  const A = await launch(), B = await launch();
+  window.A = A; window.B = B;
+
+  log('The page credits its author', A.q('footer.credit').innerText.includes('Created by David Kelley') && A.q('footer.credit').offsetHeight > 20);
+  log('And links to its license', A.q('footer.credit a[rel=license]').href === 'https://creativecommons.org/licenses/by/4.0/');
+  await check('Without signing in, the sample still opens', () => A.text().includes('Easier jar opening') && A.q('#acct').textContent === 'Sign in');
+  await A.click('#projects'); await A.click('#ps-lamp'); await check('The desk lamp demonstration project opens', () => A.text().includes('A desk lamp worth keeping') && A.q('#me').value === 'Noor', () => A.text());
+  await A.go('ideate'); await A.click('#tab-pugh'); log('Its concept comparison adds up', [...A.qa('.pugh tfoot tr:first-child td')].map(x => x.textContent).join() === '0,−1,+9,+5' && A.q('.pugh tfoot .go')?.dataset.id === 'c2', A.qa('.pugh tfoot tr:first-child td').map(x => x.textContent).join());
+  await A.go('trace'); log('Its trace links quotes to results', A.text().includes('It works fine') && A.text().includes('4 N, smooth') && !A.text().includes('No evidence linked') && !A.text().includes('no need'), A.text().slice(0, 300));
+  await A.click('#projects'); await A.click('#ps-jack'); await check('The scissor jack demonstration project opens', () => A.text().includes('A safer scissor jack') && A.q('#me').value === 'Ana', () => A.text());
+  await A.go('ideate'); await A.click('#tab-pugh'); log('Its comparison adds up too', [...A.qa('.pugh tfoot tr:first-child td')].map(x => x.textContent).join() === '0,+5,−1,−7' && A.q('.pugh tfoot .go')?.dataset.id === 'c1', A.qa('.pugh tfoot tr:first-child td').map(x => x.textContent).join());
+  await A.go('trace'); log('Its trace links quotes to results too', A.text().includes('sure it was going to fold') && A.text().includes('117 N at the handle') && !A.text().includes('No evidence linked') && !A.text().includes('no need'), A.text().slice(0, 300));
+  await A.click('#undo');
+  await A.click('#undo'); await A.go('overview'); await check('The jar opener is still there', () => A.text().includes('Easier jar opening'));
+  log('Overview lists all three demonstration projects', A.qa('#practice .card').length === 3 && !A.q('#pr-jar') && A.q('#pr-lamp').textContent === 'Open', A.q('#practice')?.innerText);
+  await A.click('#pr-jack'); await check('One opens straight from Overview', () => A.text().includes('nervous first-time user can set up') && !A.q('#pr-jack') && A.q('#pr-jar').textContent === 'Continue', () => A.text());
+  await A.click('#pr-jar'); await A.click('#pr-jack'); log('Opening it again continues the same copy', JSON.parse(A.store['design-thinking-studio-v1']).projects.length === 2, A.store['design-thinking-studio-v1'].slice(0, 200));
+  await A.click('#pr-jar');
+  log('The app shows its name', A.w.document.title === 'Design Challenge Studio' && A.q('.brand').textContent === 'Design Challenge Studio');
+  log('The first page is now called Challenge', A.q('#nav-overview').textContent === 'Challenge' && !A.q('nav').innerText.includes('Overview'));
+  log('Demonstration projects come before design challenges', !!(A.q('#practice').compareDocumentPosition(A.q('#challenges')) & 4));
+  log('Signed out, challenges show only an overview and a way to sign in', A.qa('#challenges .card').length === 5 && A.qa('#challenges .card button').length === 5 && A.qa('#challenges .card button').every(b => b.textContent === 'Sign in to start') && !A.q('[data-act=chal]') && A.q('#challenges').innerText.includes('fit in a small van') && !A.q('#challenges').innerText.includes('Appliance delivery driver'), A.q('#challenges').innerText);
+  log('A note says people can bring their own challenge', A.q('#challenges #own')?.innerText.includes('come up with your own challenge'));
+  log('The Projects button says what it is', A.q('#projects').textContent === 'Projects: Easier jar opening', A.q('#projects').textContent);
+  await A.click('#ownp'); log('The note opens the Projects menu', A.dlg().startsWith('Projects') && !!A.q('#pnew')); await A.click(() => A.btn('Close'));
+  await A.click('#ch-meds'); await check('Trying to start one asks for an account', () => A.dlg().includes('Create an account') && JSON.parse(A.store['design-thinking-studio-v1'] || '{"projects":[]}').projects.every(p => p.name !== 'Medication people remember'), () => A.dlg()); await A.click(() => A.btn('Cancel'));
+  await A.click('#acct'); A.fill('#a-email', 'no@example.com'); A.fill('#a-pw', 'wrong');
+  log('Passwords start hidden', A.q('#a-pw').type === 'password' && A.q('#sh-pw').textContent === 'Show'); await A.click('#sh-pw'); log('Show reveals what was typed', A.q('#a-pw').type === 'text' && A.q('#a-pw').value === 'wrong' && A.q('#sh-pw').textContent === 'Hide');
+  await A.click('#sh-pw'); log('Hide covers it again', A.q('#a-pw').type === 'password'); await A.click('#sh-pw');
+  await A.submit('#signin'); log('Submitting hides it', A.q('#a-pw').type === 'password' && A.q('#a-pw').value === 'wrong');
+  await check('A wrong password gives a clear message', () => A.dlg().includes('don’t match')); await A.click(() => A.btn('Cancel'));
+  await signUp(A, 'Ann'); await signUp(B, 'Ben');
+  await check('After sign-up the project menu opens', () => A.dlg().includes('Create a team') && A.q('#acct').textContent === 'Ann', () => A.dlg());
+  // Word documents
+  { const W = A.w, files = [], parts = async b => { const u = new Uint8Array(await b.arrayBuffer()), d = new DataView(u.buffer), o = {}; for (let i = 0; d.getUint32(i, true) === 0x04034b50;) { const n = d.getUint32(i + 18, true), m = d.getUint16(i + 26, true); o[new TextDecoder().decode(u.slice(i + 30, i + 30 + m))] = new TextDecoder().decode(u.slice(i + 30 + m, i + 30 + m + n)); i += 30 + m + n; } return o; };
+    const words = x => [...new DOMParser().parseFromString(x, 'text/xml').getElementsByTagName('w:p')].map(q => [...q.getElementsByTagName('w:t')].map(t => t.textContent).join('')).join('\n');
+    let blob; const realUrl = W.URL.createObjectURL; W.URL.createObjectURL = b => { blob = b; return '#'; }; W.HTMLAnchorElement.prototype.click = function () { files.push([this.download, blob]); };
+    if (A.dlg()) await A.click(() => A.btn('Close'));
+    const has = { empathize: ['I can hold it or I can twist it', 'Empathy map', 'Frustrated before cooking'], define: ['Needs to requirements', '20 N or less', 'R5'], ideate: ['Weighted total', 'Ratcheting cap', 'Chosen concept'], prototype: ['Build log', 'Total cost'], test: ['Test results', 'Wished', 'Going back'], implement: ['Action plan', 'Priority number'] };
+    for (const h in has) { await A.go(h); log('On ' + h + ', the download is just above the references', A.q('#download')?.nextElementSibling === A.q('#refs') && A.qa('#word').length === 1); await A.click('#word'); const [name, b] = files.at(-1), z = await parts(b), t = words(z['word/document.xml']), bad = Object.entries(z).filter(([, x]) => new DOMParser().parseFromString(x, 'text/xml').querySelector('parsererror'));
+      log('The ' + h + ' page downloads a Word document', name === 'easier-jar-opening-' + h + '.docx' && Object.keys(z).length === 8 && !bad.length && has[h].every(s => t.includes(s)) && t.includes('References for the methods') && t.includes('are made up'), name + bad + t.slice(0, 400)); }
+    await A.go('define'); await A.click('#tab-n2r'); log('The Needs to requirements table groups requirements by need', A.qa('.n2r tbody').length === 3 && A.qa('.n2r tbody')[0].rows.length === 3 && A.qa('.n2r tbody')[2].innerText.includes('No requirement yet'), A.q('.n2r')?.innerText);
+    await A.click('#nr-N3'); log('A missing requirement can be added from the table, already linked', A.q('#f-needs-2').checked && !A.q('#f-needs-0').checked); A.fill('#f-name', 'Close <fully> & "safely"\u0007'); await A.submit('#form');
+    log('It then appears in the table', A.qa('.n2r tbody')[2].innerText.includes('R6') && A.qa('.n2r tbody')[2].innerText.includes('Not set'), A.q('.n2r').innerText);
+    await A.click('#word'); { const z = await parts(files.at(-1)[1]); log('Symbols people type do not break the document', words(z['word/document.xml']).includes('Close <fully> & "safely"'), z['word/document.xml'].slice(-300)); }
+    await A.go('test'); log('The Test page lists every requirement', A.qa('.rq').length === 6 && A.q('#tested').textContent === '2 of 6 requirements tested' && A.qa('.rq [data-act=add]').length === 6, A.text().slice(0, 600));
+    log('Tests sit under their requirement, newest first', A.qa('.rq')[0].querySelectorAll('.card').length === 2 && A.qa('.rq')[0].querySelector('.card h3').textContent === '17 N peak' && A.qa('.rq')[0].querySelector('.tag').textContent === 'Met' && A.qa('.rq')[5].innerText.includes('Not tested yet'), A.qa('.rq')[0]?.innerText);
+    await A.click(() => A.qa('.rq')[5].querySelector('[data-act=add]')); log('Its button opens a test for that requirement', A.q('#f-req').selectedOptions[0].textContent.includes('Close <fully>') && !!A.q('#f-date').value, A.dlg()); A.fill('#f-result', 'Shut in 2 s'); await A.submit('#form');
+    log('The new result appears there', A.q('#tested').textContent.startsWith('3 of 6') && A.qa('.rq')[5].innerText.includes('Shut in 2 s') && A.qa('.rq')[5].querySelector('[data-act=add]').textContent === 'Test again', A.qa('.rq')[5].innerText);
+    log('The checklist asks for every requirement', A.q('.checks').innerText.includes('Test every requirement'));
+    await A.click('#word'); { const z = await parts(files.at(-1)[1]), t = words(z['word/document.xml']); log('The Word download lists untested requirements too', t.includes('R6') && t.includes('Not tested yet') && t.includes('Requirements tested: 3 of 6') && t.includes('Shut in 2 s'), t.slice(0, 900)); window.testDoc = files.at(-1)[1]; }
+    await A.click('#undo'); await A.go('define'); await A.click('#undo'); await A.click('#tab-needs'); W.URL.createObjectURL = realUrl; await A.go('overview'); await A.click('#projects'); }
+  // Signed in, but not in a team yet
+  const bars = u => u.qa('.phase:not(.ch) i').map(x => x.textContent.trim()[0]).join('');
+  for (const k of ['meds', 'pantry', 'stairs', 'helmet', 'lunch']) { await A.click('#ch-' + k); await check('Challenge ' + k + ' has only Empathize done', () => bars(A) === '300000' && !A.q('#ch-' + k) && A.q('#next').textContent.startsWith('Next in Define'), () => bars(A)); }
+  { const n = (await base.pg.query("select e.kind, count(*)::int c from entries e join projects p on p.id = e.project_id where p.name like 'A lunch box%' group by 1")).rows; log('Every other page starts empty', n.length === 2 && n.every(x => ['interviews', 'empathy'].includes(x.kind)), JSON.stringify(n)); }
+  log('Working alone, it is saved in the account and not on the device', A.text().includes('Saved in your account') && JSON.parse(A.store['design-thinking-studio-v1']).projects.every(p => p.name !== 'A lunch box worth carrying'), A.text().slice(0, 300));
+  await A.click('#pr-lamp'); await A.click('#ch-lunch'); await check('Starting it again continues the same copy', () => A.text().includes('Saved in your account')); log('There is one online copy', (await base.pg.query("select 1 from projects where name like 'A lunch box%'")).rows.length === 1);
+  await A.go('define'); await A.click('#add-needs'); A.fill('#f-user', 'A nurse'); A.fill('#f-need', 'to open the lid fast'); await A.submit('#form'); await A.saved();
+  // The helmet challenge brings interview questions and safety rules
+  { const other = () => !A.q('#kit'); await A.go('empathize'); const plain = other(); await A.go('define'); log('Other challenges have no helmet material', plain && other() && !A.q('#refs').innerText.includes('helmet'));
+    await A.go('overview'); await A.click('#ch-helmet'); await until(() => A.text().includes('A bike helmet people want to wear') && A.text().includes('Saved in your account'));
+    let blob; const realUrl = A.w.URL.createObjectURL; A.w.URL.createObjectURL = b => { blob = b; return '#'; }; A.w.HTMLAnchorElement.prototype.click = function () { }; const raw = async () => new TextDecoder().decode(await blob.arrayBuffer());
+    await A.go('empathize'); log('The helmet challenge has interview questions', A.q('#kit h2')?.textContent === 'Interview questions' && A.qa('#kit .ask li').length === 27 && A.q('#download').nextElementSibling === A.q('#refs'), A.qa('#kit .ask li').length + '');
+    await A.click('#word'); { const x = await raw(); log('They are in the Word download', x.includes('Walk me through the few minutes before you left') && x.includes('Before you start')); }
+    await A.go('define'); log('It lists the safety rules and their sources', A.qa('#kit tbody tr').length === 10 && ['300 g', '105°', '30 mm', 'EN 1078', 'AS/NZS 2063'].every(s => A.q('#kit').innerText.includes(s)) && A.q('#refs').innerText.includes('16 C.F.R.'), A.q('#kit')?.innerText);
+    await A.click('#word'); { const x = await raw(), d = x.slice(x.indexOf('<w:document'), x.indexOf('</w:document>') + 13); log('So does the Word download', d.includes('Safety rules this helmet must meet') && d.includes('No more than 300 g') && d.includes('16 C.F.R.') && !new DOMParser().parseFromString(d, 'text/xml').querySelector('parsererror')); }
+    A.w.URL.createObjectURL = realUrl; for (const r of ['ideate', 'prototype', 'test', 'implement']) await A.go(r); await A.go('overview'); await A.click('#ch-lunch'); await until(() => A.text().includes('A lunch box worth carrying') && !A.q('#ch-lunch')); await A.go('define'); }
+  // The same person on a lab computer
+  { const L = await launch(); await until(() => !L.q('#acct').hidden); await L.click('#acct'); L.fill('#a-email', 'ann@example.com'); L.fill('#a-pw', 'test-only-pass'); await L.submit('#signin');
+    await check('On a second computer, the project menu lists her online projects', () => L.q('#mine')?.innerText.includes('A lunch box worth carrying'), () => L.dlg());
+    await L.click(() => L.qa('#mine [data-act=topen]').find(b => b.parentElement.textContent.includes('lunch'))); await L.go('define'); await check('Her work is there', () => L.text().includes('to open the lid fast'), () => L.text().slice(0, 300));
+    await L.click('#add-needs'); L.fill('#f-user', 'A student'); L.fill('#f-need', 'to carry soup'); await L.submit('#form'); await L.saved(); await check('What she adds there appears on the first', () => A.text().includes('to carry soup'));
+    await L.click('#acct'); await L.click('#so'); await check('Signing out clears it from the lab computer', () => L.q('#acct').textContent === 'Sign in' && !L.text().includes('to carry soup') && !JSON.stringify(L.store).includes('lunch box'), () => L.text().slice(0, 200)); L.f.remove(); L.c.channels = []; }
+  log('Signed in without a team, there is one way to start a project', B.qa('#dlg button').filter(b => /^Start an? /.test(b.textContent)).length === 1 && !B.q('#pnew'), B.dlg());
+  await B.click('#ms'); await check('Her settings offer a class code but no join code', () => B.q('#kjoin') && !B.dlg().includes('join code'), () => B.dlg()); await B.click(() => B.btn('Back to projects'));
+  for (const h of ['define', 'ideate', 'prototype', 'test', 'implement', 'trace', 'report']) await A.go(h); log('Empty pages open without errors', A.errors.length === 0, A.errors.join()); await A.go('overview');
+  await A.click('#projects'); await A.click('#mine [data-act=tdel]'); await A.click('#mine [data-act=tdel]'); await check('Deleting asks once more, then removes it', () => A.qa('#mine .proj').length === 4, () => A.dlg());
+  await base.pg.query('delete from projects'); await A.click(() => A.btn('Close')); await A.click('#pr-jar'); await A.click('#projects'); await until(() => !A.q('#mine .proj'));
+  A.fill('#a-tname', 'Alpha'); await A.submit('#tcreate');
+  const code10 = await check('Ann creates a team and sees a join code', () => /[0-9A-F]{5}-[0-9A-F]{5}/.exec(A.dlg())?.[0]);
+  B.fill('#a-code', '12345-12345'); await B.submit('#tjoin'); await check('A wrong join code is explained', () => B.dlg().includes('No team has that code'), () => B.dlg());
+  B.fill('#a-code', code10); await B.submit('#tjoin'); await check('Ben joins with the code', () => B.dlg().includes('Alpha') && B.dlg().includes('Ann'));
+
+  // Copy the sample project into the team
+  await A.click(() => A.btn('Back to projects')); await A.click(() => A.qa('[data-act=copyto]').find(b => b.parentElement.textContent.includes('Easier jar'))); await A.click('[data-act=copygo]');
+  await check('Ann copies the sample to the team', () => !A.q('#dlg').open && A.text().includes('Shared with Alpha'), () => A.dlg());
+  const n = (await base.pg.query('select count(*)::int c from entries')).rows[0].c; log('Every card arrived', n === 59, n + ' rows');
+  await B.click(() => B.btn('Close')); await B.click('#projects');
+  await until(() => B.q('[data-act=topen]'));
+  if (!B.q('[data-act=topen]')) { log('Ben’s project menu shows the new project without a reload', false, B.dlg()); } else log('Ben’s project menu shows the new project without a reload', true);
+  if (B.q('[data-act=topen]')) await B.click('[data-act=topen]');
+  await check('Ben opens it', () => B.text().includes('Shared with Alpha'));
+  await B.click('#pr-lamp'); await check('A demonstration project can be opened from a team project', () => B.text().includes('A desk lamp worth keeping') && !B.text().includes('Shared with Alpha'), () => B.text().slice(0, 300));
+  await B.click('#projects'); await B.click('[data-act=topen]'); await check('Ben returns to the team project', () => B.text().includes('Shared with Alpha'));
+
+  // A challenge started by one member is shared, and counted as nobody's work
+  await A.click('#ch-stairs'); await A.click('#ct-0'); await check('Ann starts a challenge with the team', () => !A.q('#dlg').open && A.text().includes('Heavy loads up the stairs') && A.text().includes('Shared with Alpha') && bars(A) === '300000', () => A.dlg() + bars(A));
+  await A.go('empathize'); log('Supplied interviews are not credited to Ann', A.qa('.card .foot').length === 4 && A.qa('.card .foot').every(x => x.innerText.includes('Supplied with the challenge')), A.text().slice(0, 500));
+  await A.go('report'); log('Nor counted as hers in the report', /Ann\s*0/.test(A.text()), A.text().slice(-400));
+  await B.click('#ch-stairs'); await B.click('#ct-0'); await check('Ben gets the same copy, not a second one', () => !B.q('#dlg').open && B.text().includes('Heavy loads up the stairs'), () => B.dlg());
+  log('Only one copy exists', (await base.pg.query("select count(*)::int c from projects where name like 'Heavy loads%' and not deleted")).rows[0].c === 1);
+  await base.pg.query("update projects set deleted = true where name like 'Heavy loads%'");
+  for (const u of [A, B]) { await u.click('#projects'); await u.click(() => u.qa('[data-act=topen]').find(b => b.parentElement.textContent.includes('Easier jar'))); await until(() => u.text().includes('Easier jar opening') && u.text().includes('Shared with Alpha')); }
+
+  // Live updates both ways
+  await A.go('ideate'); await B.go('ideate');
+  await A.click('#add-ideas'); A.fill('#f-text', 'Magnet <b>lid</b>'); await A.submit('#form');
+  await check('Ben sees Ann’s new idea', () => B.card('Magnet <b>lid</b>')?.innerText.includes('Ann')); log('Markup is shown as text', !B.q('.note p b'));
+  const vb = u => u.card('Magnet').querySelector('[data-act=vote]');
+  await A.click(() => vb(A)); await B.click(() => vb(B));
+  await check('Two votes at the same moment both count', () => vb(A).textContent === '2 votes' && vb(B).textContent === '2 votes', () => vb(A).textContent + ' / ' + vb(B).textContent);
+  await B.click(() => vb(B)); await check('Taking a vote back reaches Ann', () => vb(A).textContent === '1 vote');
+
+  // Information added to the challenge
+  await A.go('overview'); await B.go('challenge'); log('The Challenge square comes before Empathize', A.qa('.wall .phase b').map(x => x.textContent).slice(0, 2).join() === 'Challenge,Empathize' && A.qa('.wall .phase').length === 7);
+  A.q('.phase.ch').dispatchEvent(new A.w.MouseEvent('click', { bubbles: true, cancelable: true, view: A.w })); await check('It opens the challenge page', () => A.text().includes('Nothing added yet') && A.text().includes('Help people with weak or painful hands'), () => A.text());
+  const pick = async (u, body, name) => { const dt = new u.w.DataTransfer(); dt.items.add(new u.w.File([body], name)); const i = u.q('#infofile'); i.files = dt.files; i.dispatchEvent(new u.w.Event('change', { bubbles: true })); await until(() => !i.disabled, 15000); };
+  await A.click('#add-info'); A.fill('#f-title', 'Sponsor rules'); A.fill('#f-text', 'Must cost < $15.\nSee https://example.com/a?b=1&c=2.'); await A.submit('#form');
+  await check('Pasted text reaches a teammate, and the original stays', () => B.text().includes('Must cost < $15.') && B.text().includes('Help people with weak or painful hands') && B.q('.info a').href === 'https://example.com/a?b=1&c=2', () => B.text());
+  await A.click('#add-info'); await pick(A, 'First line\r\nSecond\u0000 line', 'notes.txt'); log('A text file fills in the form', A.q('#f-text').value === 'First line\nSecond line' && A.q('#f-title').value === 'notes', A.dlg() + JSON.stringify(A.q('#f-text').value));
+  { // A Word file, compressed the way Word does it
+    const xml = '<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Brief &amp; scope</w:t></w:r></w:p><w:tbl><w:tr><w:tc><w:p><w:r><w:t>Mass</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>2 kg</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:body></w:document>', raw = new Uint8Array(await new Response(new Blob([xml]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()), n = new TextEncoder().encode('word/document.xml');
+    const le = (...v) => new Uint8Array(v.flatMap(([x, k]) => Array.from({ length: k }, (_, i) => x >>> 8 * i & 255))), head = [[20, 2], [0, 2], [8, 2], [0, 4], [0, 4], [raw.length, 4], [xml.length, 4], [n.length, 2], [0, 2]], cd = 30 + n.length + raw.length;
+    const docx = new Blob([le([0x04034b50, 4], ...head), n, raw, le([0x02014b50, 4], [20, 2], ...head, [0, 2], [0, 2], [0, 2], [0, 4], [0, 4]), n, le([0x06054b50, 4], [0, 2], [0, 2], [1, 2], [1, 2], [46 + n.length, 4], [cd, 4], [0, 2])]);
+    await pick(A, docx, 'brief.docx'); log('A Word file is added after what was there', A.q('#f-text').value === 'First line\nSecond line\n\nBrief & scope\nMass | 2 kg' && A.dlg().includes('added after what you already had'), A.dlg() + JSON.stringify(A.q('#f-text').value)); }
+  { const o = ['<</Type/Catalog/Pages 2 0 R>>', '<</Type/Pages/Kids[3 0 R]/Count 1>>', '<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 200]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>', '', '<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>'], make = st => { o[3] = `<</Length ${st.length}>>\nstream\n${st}\nendstream`; let s = '%PDF-1.4\n'; const at = o.map((x, i) => { const p = s.length; s += `${i + 1} 0 obj\n${x}\nendobj\n`; return p; }), p = s.length; return s + 'xref\n0 6\n0000000000 65535 f \n' + at.map(x => String(x).padStart(10, '0') + ' 00000 n \n').join('') + `trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${p}\n%%EOF`; };
+    A.fill('#f-text', ''); await pick(A, make('BT /F1 12 Tf 20 100 Td (Rules from a PDF) Tj ET'), 'rules.pdf'); log('A PDF is read', A.q('#f-text').value === 'Rules from a PDF', A.dlg() + A.q('#f-text').value);
+    await pick(A, make(''), 'scan.pdf'); log('A scanned PDF is explained', A.dlg().includes('may be a scan') && A.q('#f-text').value === 'Rules from a PDF', A.dlg()); }
+  await pick(A, 'x', 'old.doc'); log('An old Word file is explained', A.dlg().includes('Save it as .docx'), A.dlg()); await pick(A, 'x', 'broken.docx'); log('A broken Word file is explained', A.dlg().includes('can’t be read'), A.dlg());
+  A.fill('#f-text', 'y'.repeat(40001)); await A.submit('#form'); log('Text that is too long is explained, not cut', A.dlg().includes('40,001') && A.q('#f-text').value.length === 40001, A.dlg());
+  A.fill('#f-text', 'Long brief. '.repeat(3000)); await A.submit('#form'); await check('A long brief is saved and folded away', () => B.q('.info details summary')?.textContent.includes('6000 words'), () => A.dlg() + B.text().slice(0, 400)); await A.saved();
+  { let doc; const make = A.w.URL.createObjectURL; A.w.HTMLAnchorElement.prototype.click = function () { }; A.w.URL.createObjectURL = b => { if (/wordprocessing/.test(b.type)) { doc = b; return '#'; } return make.call(A.w.URL, b); };
+    await A.click('#word'); await until(() => doc, 5000); A.w.URL.createObjectURL = make; const x = new TextDecoder().decode(await doc.arrayBuffer()), d = x.slice(x.indexOf('<w:document'), x.indexOf('</w:document>') + 13); window.infoDoc = doc;
+    log('The challenge downloads as a Word document', d.includes('Sponsor rules') && d.includes('Must cost &lt; $15.') && !d.includes('References for the methods') && !new DOMParser().parseFromString(d, 'text/xml').querySelector('parsererror'), d.slice(0, 500)); }
+  await A.go('overview'); log('The square counts what was added', A.q('.phase.ch i').textContent === '2 items added'); await A.click('#undo'); await check('Adding can be undone', () => B.qa('.info').length === 1);
+  await A.go('ideate'); await B.go('ideate');
+
+  // Images on an idea
+  const photo = (w = 3000, h = 2000, color = '#c33') => new Promise(r => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.strokeStyle = color; x.lineWidth = w / 60; x.strokeRect(w / 8, h / 8, w * .75, h * .75); for (let i = 0; i < 4000; i++) { x.fillStyle = `hsl(${i * 37 % 360} 60% 60%)`; x.fillRect(Math.random() * w, Math.random() * h, w / 90, h / 90); } cv.toBlob(r, 'image/png'); });
+  const choose = (u, files) => { const dt = new u.w.DataTransfer(); files.forEach(([b, n]) => dt.items.add(new u.w.File([b], n, { type: b.type }))); const i = u.q('#picfile'); i.files = dt.files; i.dispatchEvent(new u.w.Event('change', { bubbles: true })); };
+  const addTo = async (u, t, files) => { await u.click(() => u.card(t).querySelector('[data-act=picadd]')); choose(u, files); await until(() => !u.q('#dlg').open || !u.q('#ferr').hidden, 8000); };
+  const imgs = (u, t) => [...(u.card(t)?.querySelectorAll('.pics img') || [])].filter(i => i.complete && i.naturalWidth), inStore = async () => (await base.pg.query('select name from storage.objects order by created_at')).rows;
+  const big = await photo(); await addTo(A, 'Magnet', [[big, 'sketch.png']]);
+  await check('Ann adds a photo to an idea and sees it', () => imgs(A, 'Magnet').length === 1, () => A.dlg() + A.card('Magnet')?.innerHTML.slice(0, 400));
+  await check('Ben sees it arrive', () => imgs(B, 'Magnet').length === 1, () => B.card('Magnet')?.innerHTML.slice(0, 400));
+  { const [f] = await inStore(), b = (await B.c.sb.storage.from('sketches').download(f.name)).data; log('It was made smaller before saving', b.size <= 204800 && Math.max(imgs(B, 'Magnet')[0].naturalWidth, imgs(B, 'Magnet')[0].naturalHeight) <= 1400 && b.type === 'image/jpeg', big.size + ' to ' + b.size); }
+  await addTo(B, 'Magnet', [[new Blob(['not a picture'], { type: 'image/png' }), 'notes.png']]); log('A file that is not an image is explained', B.dlg().includes('can’t be opened as an image'), B.dlg()); await B.click(() => B.btn('Cancel'));
+  const small = await photo(300, 200, '#36c'); await B.click(() => B.card('Magnet').querySelector('[data-act=picadd]')); choose(B, [[small, '1.png'], [small, '2.png'], [small, '3.png']]);
+  await check('Choosing too many is explained', () => B.dlg().includes('there is room for 2'), () => B.dlg()); await B.click(() => B.btn('Cancel')); log('And saves none of them', (await inStore()).length === 1);
+  await B.saved(); await addTo(B, 'Magnet', [[small, '1.png'], [small, '2.png']]); await check('Two at once work, and a full idea offers no more', () => imgs(A, 'Magnet').length === 3 && !A.card('Magnet').querySelector('[data-act=picadd]'), () => B.dlg() + imgs(A, 'Magnet').length);
+  await A.click(() => A.card('Magnet').querySelector('[data-act=pic]')); log('A tap opens the image large', A.q('.big')?.src.startsWith('blob:') && A.dlg().includes('Image 1 of 3'), A.dlg());
+  await A.click('[data-act=picdrop]'); await A.click('[data-act=picdrop]'); await check('Removing asks first, then reaches Ben', () => imgs(B, 'Magnet').length === 2, () => A.dlg() + imgs(B, 'Magnet').length);
+  await A.click('#undo'); await check('Undo brings the image back', () => imgs(A, 'Magnet').length === 3 && imgs(B, 'Magnet').length === 3, () => imgs(A, 'Magnet').length + '/' + imgs(B, 'Magnet').length);
+  await A.saved(); await A.click(() => A.card('Magnet').querySelector('[data-act=edit]')); await A.submit('#form'); await wait(150); log('Editing the text keeps the images', imgs(B, 'Magnet').length === 3);
+  { let doc; const make = A.w.URL.createObjectURL; A.w.HTMLAnchorElement.prototype.click = function () { }; A.w.URL.createObjectURL = b => { if (/wordprocessing/.test(b.type)) { doc = b; return '#'; } return make.call(A.w.URL, b); };
+    await A.click('#word'); await until(() => doc, 5000); A.w.URL.createObjectURL = make; const x = new TextDecoder().decode(await doc.arrayBuffer()), d = x.slice(x.indexOf('<w:document'), x.indexOf('</w:document>') + 13); window.imageDoc = doc;
+    log('The Word download includes the images', d.includes('Sketches and images') && (d.match(/<w:drawing>/g) || []).length === 3 && x.includes('word/media/image3.jpeg') && x.includes('Id="img3"') && !new DOMParser().parseFromString(d, 'text/xml').querySelector('parsererror'), d.length + ''); }
+  // Both add an image to the same idea at the same moment
+  await A.click('#add-ideas'); A.fill('#f-text', 'Shared sketch'); await A.submit('#form'); await check('The idea for the race arrives', () => B.card('Shared sketch')); await A.saved();
+  A.c.deaf = true; await addTo(B, 'Shared sketch', [[small, 'b.png']]); await B.saved(); await addTo(A, 'Shared sketch', [[small, 'a.png']]); await A.saved(); A.c.deaf = false;
+  await check('Images added at the same moment are both kept', () => imgs(A, 'Shared sketch').length === 2 && imgs(B, 'Shared sketch').length === 2 && !A.q('#dlg').open, () => A.dlg() + imgs(A, 'Shared sketch').length + '/' + imgs(B, 'Shared sketch').length);
+  // Clearing out files no card uses
+  { const pid = (await inStore())[0].name.split('/')[0], used = (await inStore()).length, stray = pid + '/99999999-9999-4999-8999-999999999999.jpg';
+    await base.pg.query(`insert into storage.objects (bucket_id, name) values ('sketches', $1)`, [stray]); await base.pg.query(`update storage.objects set created_at = now() - interval '3 days'`);
+    const reopen = async () => { await A.click('#projects'); await A.click(() => A.qa('[data-act=popen]')[0]); await A.click('#projects'); await A.click(() => A.qa('[data-act=topen]').find(b => b.parentElement.textContent.includes('Easier jar'))); await until(() => A.text().includes('Shared with Alpha')); await wait(200); };
+    await reopen(); log('Unused files stay while ideas have changed recently', (await inStore()).length === used + 1);
+    await base.pg.exec(`alter table entries disable trigger user; update entries set updated_at = now() - interval '3 days'; alter table entries enable trigger user`);
+    await reopen(); log('After a quiet day they are cleared, and used ones are kept', (await inStore()).length === used && !(await inStore()).some(f => f.name === stray), (await inStore()).length + ' of ' + used); await A.go('ideate'); await check('Images show again after reopening', () => imgs(A, 'Magnet').length === 3); }
+  await A.click(() => A.card('Shared sketch').querySelector('[data-act=edit]')); await A.click('[data-act=del]'); await check('Deleting an idea with images works', () => !B.card('Shared sketch'));
+
+  // Opening a form straight after closing one must not disable its Save button
+  A.q('#add-ideas').click(); A.btn('Cancel').click(); A.q('#add-ideas').click(); await wait(150);
+  A.fill('#f-text', 'Quick reopen'); await A.submit('#form'); await check('A form opened right after another one closes still saves', () => B.card('Quick reopen'), () => A.dlg());
+  await A.click('#undo'); await check('And is undone', () => !B.card('Quick reopen'));
+
+  // Undo only touches your own change
+  await A.click('#add-ideas'); A.fill('#f-text', 'Ann temporary'); await A.submit('#form'); await check('Second idea arrives', () => B.card('Ann temporary'));
+  await B.click('#add-ideas'); B.fill('#f-text', 'Ben idea'); await B.submit('#form'); await check('Ben’s idea arrives', () => A.card('Ben idea'));
+  await A.click('#undo'); await check('Ann’s undo removes her idea and keeps Ben’s', () => !B.card('Ann temporary') && B.card('Ben idea') && A.card('Ben idea') && !A.card('Ann temporary'));
+
+  // Same card, form already open
+  const ed = (u, t) => u.click(() => u.card(t).querySelector('[data-act=edit]'));
+  await ed(A, 'Ben idea'); await ed(B, 'Ben idea'); B.fill('#f-text', 'Ben idea, v2'); await B.submit('#form'); await check('Ann’s screen updates behind her open form', () => A.card('Ben idea, v2'));
+  A.fill('#f-text', 'Ann version'); await A.submit('#form'); await check('Ann is warned before replacing Ben’s edit', () => A.dlg().includes('A teammate changed this card'));
+  await A.submit('#form'); await check('Saving again replaces it', () => B.card('Ann version'));
+
+  // Same card, truly simultaneous: Ann's link is slow and she gets no live updates
+  A.c.deaf = true; A.c.delay = 250;
+  await B.saved(); await ed(A, 'Ann version'); await ed(B, 'Ann version');
+  A.fill('#f-text', 'Race Ann'); B.fill('#f-text', 'Race Ben'); await B.submit('#form'); await A.submit('#form'); A.c.delay = 0;
+  await check('In a race, the slower edit is not lost: Ann gets her text back to decide', () => A.dlg().includes('Ben changed this card just before you did') && A.q('#f-text').value === 'Race Ann', () => A.dlg() + A.q('#sync').textContent);
+  await A.click(() => A.btn('Cancel')); await check('Cancel keeps Ben’s version for both', () => A.card('Race Ben') && B.card('Race Ben'));
+
+  // Typing is not interrupted
+  A.c.deaf = false; await A.click('#tab-pugh'); await A.saved(); const why = A.q('#why'); why.focus(); why.value = 'Half a sentence';
+  // Ben's change is sent without touching his screen: both copies share one tab here, and focusing one would blur the other.
+  const shared = (await base.pg.query('select id from projects')).rows[0].id;
+  await B.c.sb.from('entries').insert({ project_id: shared, kind: 'ideas', id: 'typing', data: { text: 'While Ann types', stage: 'Idea', need: '' } }); await check('Ben’s change arrives while Ann types', () => B.card('While Ann types')); await wait(100);
+  log('A teammate’s change does not wipe what Ann is typing', A.q('#why') === why && why.value === 'Half a sentence');
+  why.dispatchEvent(new A.w.Event('change', { bubbles: true })); why.blur(); await B.click('#tab-pugh');
+  await check('Her text then reaches Ben', () => B.q('#why').value === 'Half a sentence');
+  const cell = A.q('[data-cell="r2|c1"]'); cell.value = '1'; cell.dispatchEvent(new A.w.Event('change', { bubbles: true })); await check('Matrix scores sync', () => B.q('[data-cell="r2|c1"]').value === '1');
+
+  // Losing the connection
+  await A.click('#tab-ideas'); A.c.down = true; await A.click('#add-ideas'); A.fill('#f-text', 'Offline idea'); await A.submit('#form');
+  await check('Offline, the app says the change is not saved yet', () => A.q('#sync').textContent.includes('Not saved yet') && A.card('Offline idea'));
+  await A.click('#acct'); await A.click('#so'); await check('It will not sign out with unsaved work', () => A.dlg().includes('still being saved')); await A.click(() => A.btn('Close'));
+  A.c.down = false; await B.click('#tab-ideas'); await until(() => B.card('Offline idea'), 8000); log('Back online, it saves by itself', !!B.card('Offline idea') && A.q('#sync').textContent === 'Saved', A.q('#sync').textContent);
+
+  // Reload
+  const A2 = await (async () => { const u = await launch(A.store); return u; })();
+  A2.c.uid = A.c.uid; A2.c.listeners.forEach(f => f('SIGNED_IN', { user: { id: A.c.uid, email: 'ann@example.com' } }));
+  await check('After a reload the same team project opens', () => A2.text().includes('Shared with Alpha'));
+  await A2.go('trace'); log('Trace works on a team project', A2.text().includes('From quote to result') && A2.text().includes('17 N peak'));
+  await A2.go('report'); log('Report works on a team project', A2.text().includes('Team: Ann, Ben') && A2.text().includes('Entries by team member')); A2.f.remove(); A2.c.channels = [];
+
+  // Instructor: class, read-only view, comments
+  const T = window.T = await launch(); await signUp(T, 'Tess');
+  log('A new account is not offered the class form', !T.q('#kcreate'));
+  await T.click('#iask'); await check('Tess asks for access and is told to wait', () => T.dlg().includes('Request sent') || T.q('#dlg').textContent.includes('waiting for approval'), () => T.dlg());
+  const V = window.V = await launch(); await signUp(V, 'Dee'); log('An ordinary account has no admin button', !V.q('[data-act=admin]'));
+  await V.go('admin'); log('Typing the admin address does nothing for others', !V.text().includes('Site admin')); await V.go('overview');
+  await base.pg.query(`select private.make_developer('dee@example.com')`);
+  await V.click(() => V.btn('Close')); await V.click('#projects'); await wait(300); log('Site admin is no longer in the Projects menu', !V.q('#ag')); await V.click(() => V.btn('Close')); await V.click('#acct'); await check('The developer sees that a request is waiting', () => V.q('#ag').textContent.includes('1 request waiting'), () => V.dlg());
+  await V.click('#ag'); await check('The admin page lists accounts, emails and teams', () => V.text().includes('tess@example.com') && V.text().includes('Alpha') && V.text().includes('Team leader'), () => V.text());
+  log('It shows no project names', !V.text().includes('Easier jar'));
+  log('Usage shows weeks, phases and totals', V.q('#usage') && V.text().includes('this week so far') && V.text().includes('How far projects get') && /\d+ online projects?/.test(V.text()) && V.qa('main table')[0].rows.length === 9 && V.qa('main table')[1].rows.length === 8, V.text());
+  log('Usage counts this session’s work', +V.qa('main table')[0].rows[1].cells[1].textContent >= 2 && +V.qa('main table')[0].rows[1].cells[4].textContent > 5 && /^[1-9]\d* of [1-9]/.test(V.qa('main table')[1].rows[2].cells[1].textContent), V.qa('main table')[0].innerText + V.qa('main table')[1].innerText);
+  { const t = V.qa('main table'), r = [...t[t.length - 1].rows].find(x => x.textContent.includes('Alpha')); log('The team list shows when a team was last active', r.cells.length === 7 && /\d{4}/.test(r.cells[5].textContent), r.textContent); window.adminPage = V.q('main').innerHTML; window.look = V; }
+  { const big = n => base.pg.query(`insert into storage.objects (bucket_id, name, metadata) values ('sketches', (select id from public.projects where name = 'Shared with Alpha' or team_id = (select id from public.teams where name = 'Alpha') limit 1) || '/big.jpg', jsonb_build_object('size', $1::bigint))`, [n]), store = () => V.qa('.gauge').map(g => g.innerText).join(' | ');
+    log('Storage shows three limits', V.qa('.gauge').length === 3 && /MB of 500 MB/.test(store()) && /of 3,?000/.test(store()), store());
+    log('It lists the images students added by team, not project', V.text().includes('Projects using the most image space') && !V.text().includes('Easier jar'), V.text());
+    log('With plenty of room there is no warning', V.q('#room').hidden);
+    await big(400e6); await V.click('#aload'); await check('At 75% a warning appears at the top', () => !V.q('#room').hidden && /Image storage: 8\d% of the limit used/.test(V.q('#room').innerText) && store().includes('Getting full'), () => V.q('#room').innerText + store());
+    await V.go('overview'); log('It stays on other pages, with a way to Site admin', !V.q('#room').hidden && V.q('#room a')?.getAttribute('href') === '#admin'); log('Nobody else sees it', A.q('#room').hidden && B.q('#room').hidden && T.q('#room').hidden);
+    await base.pg.query(`update storage.objects set metadata = '{"size":480000000}' where name like '%/big.jpg'`); await V.go('admin'); await check('From 90% it says nearly full', () => store().includes('Nearly full') && !!V.q('.gauge i.full'), store); window.roomPage = V.q('main').innerHTML; window.roomNote = V.q('#room').innerHTML;
+    const V2 = await launch(V.store); V2.c.uid = V.c.uid; V2.c.listeners.forEach(f => f('SIGNED_IN', { user: { id: V.c.uid, email: 'dee@example.com' } })); await check('The developer is warned on signing in, without opening Site admin', () => !V2.q('#room').hidden && V2.q('#room').innerText.includes('Image storage'), () => V2.q('#room').innerText);
+    V2.c.uid = null; V2.c.listeners.forEach(f => f('SIGNED_OUT', null)); await check('Signing out clears it', () => V2.q('#room').hidden); V2.f.remove(); V2.c.channels = [];
+    await base.pg.query(`delete from storage.objects where name like '%/big.jpg'`); await V.click('#aload'); await check('It goes away once there is room', () => V.q('#room').hidden && !store().includes('full'), store); }
+  await V.click('main [data-act=iset][data-v="1"]:not([data-sure])'); await check('Approving clears the request', () => V.text().includes('Nobody is waiting'), () => V.text());
+  await T.click(() => T.btn('Close')); await T.click('#projects'); await check('Tess is now offered the class form', () => T.q('#kcreate'), () => T.dlg());
+  // Your own details
+  log('Only the developer is offered Site admin', (await A.click('#acct'), await wait(300), !A.q('#ag')));
+  A.fill('#a-name', 'Ann'); A.fill('#a-title', 'Mechanical <b>engineering</b>'); A.fill('#a-org', 'Test State'); await A.submit('#details'); await check('Details are saved', () => !A.q('#dlg').open && A.q('#toast').textContent.includes('Details saved'), () => A.dlg());
+  await A.click('#acct'); log('They are there next time', A.q('#a-title').value === 'Mechanical <b>engineering</b>' && A.q('#a-org').value === 'Test State');
+  await A.click('#chm'); A.fill('#a-email', 'ben@example.com'); A.fill('#a-now', 'wrong'); await A.submit('#chemail'); await check('Changing the email needs the password', () => A.dlg().includes('current password is not right'), () => A.dlg());
+  A.fill('#a-now', 'test-only-pass'); await A.submit('#chemail'); await check('An address in use is refused', () => A.dlg().includes('already been registered'), () => A.dlg());
+  A.fill('#a-email', 'ann2@example.com'); await A.submit('#chemail'); await check('A new address waits for its link', () => A.dlg().includes('Open the link we sent to ann2@example.com') && A.dlg().includes('keep signing in with ann@example.com'), () => A.dlg()); await A.click(() => A.btn('Close'));
+  await A.c.openLink(); await A.click('#acct'); await A.click('#chm'); A.fill('#a-email', 'ann@example.com'); A.fill('#a-now', 'test-only-pass'); await A.submit('#chemail'); await check('Once opened, it can be changed again', () => A.dlg().includes('Open the link we sent to ann@example.com'), () => A.dlg()); await A.c.openLink(); await A.click(() => A.btn('Close'));
+  await B.click('#projects'); await wait(300); await B.click('[data-act=tset]'); await check('Teammates see the details, not the email', () => B.dlg().includes('Mechanical <b>engineering</b>, Test State') && !B.dlg().includes('ann@example.com'), () => B.dlg()); await B.click(() => B.btn('Close'));
+  await V.click('#aload'); await check('The developer’s list shows them too', () => V.text().includes('Test State'), () => V.text()); window.look = V.q('main').innerHTML; await V.click('#acct'); await wait(300); window.lookAcct = V.q('#dlg').innerHTML; await V.click(() => V.btn('Close'));
+  await V.click('#acct'); log('The account window shows the role', V.dlg().includes('Developer and Instructor')); await V.click('[data-act=chpw]');
+  V.fill('#a-now', 'not-it'); V.fill('#a-pw', 'another-test-pass'); await V.submit('#chpass'); await check('Changing a password needs the current one', () => V.dlg().includes('current password is not right'), () => V.dlg());
+  V.fill('#a-now', 'test-only-pass'); await V.submit('#chpass'); await check('The password changes', () => !V.q('#dlg').open && V.q('#toast').textContent.includes('Password changed'), () => V.dlg());
+  await V.click('#acct'); await V.click('#so'); await V.click('#acct'); V.fill('#a-email', 'dee@example.com'); V.fill('#a-pw', 'another-test-pass'); await V.submit('#signin'); await check('The new password works', () => V.q('#acct').textContent === 'Dee');
+  T.fill('#a-kname', 'ENGR 450'); await T.submit('#kcreate');
+  const kcode = await check('Tess creates a class and sees its code', () => T.text().includes('No teams yet') && /[0-9A-F]{5}-[0-9A-F]{5}/.exec(T.text())?.[0], () => T.text());
+  log('No comment buttons before the team joins a class', !A.q('[data-act=talk]') && !A.q('#nav-comments'));
+  await B.click('#projects'); await B.click('[data-act=tset]'); log('A member who is not the owner is not offered the class form', !B.q('#kjoin') && B.dlg().includes('Not in a class')); await B.click(() => B.btn('Close'));
+  await A.click('#projects'); await A.click('[data-act=tset]');
+  A.fill('#a-kcode', code10); await A.submit('#kjoin'); await check('Entering a team code by mistake is explained', () => A.dlg().includes('No class has that code'), () => A.dlg());
+  A.fill('#a-kcode', kcode); await A.submit('#kjoin'); await check('Ann joins the class and sees who can read the work', () => A.dlg().includes('ENGR 450') && A.dlg().includes('Tess can read everything'), () => A.dlg());
+  await A.click(() => A.btn('Close'));
+  await base.pg.query("update projects set deleted = false where name like 'Heavy loads%'"); await T.click('#kload');
+  await check('On the class page, supplied interviews count for nobody', () => T.text().includes('Heavy loads') && /Ann 0, Ben 0/.test(T.text()), () => T.text());
+  await base.pg.query("update projects set deleted = true where name like 'Heavy loads%'"); await T.click('#kload'); await until(() => !T.text().includes('Heavy loads'));
+  await check('The class page shows the team, its progress and who added cards', () => T.text().includes('Alpha') && T.text().includes('3 of 3') && /Ann \d+, Ben \d+/.test(T.text()), () => T.text());
+  await T.click('main [data-act=topen]'); await check('Tess opens the project and is told it is read only', () => T.text().includes('but not change it'), () => T.text()); log('Demonstration projects stay out of an instructor’s reading view', !T.q('#practice'));
+  let leaks = []; await T.go('challenge'); log('The instructor can read what was added but not change it', T.text().includes('Must cost < $15.') && !T.q('#add-info') && !T.q('#chedit') && !T.q('main [data-act=edit]'), T.text().slice(0, 400)); for (const h of ['empathize', 'define', 'ideate', 'prototype', 'test', 'implement']) { await T.go(h); for (const s of T.qa('.tabs [data-act=tool]').map(b => b.id)) { await T.click('#' + s); if (T.q('main [data-act=add],main [data-act=edit]') || T.qa('main [data-act=vote],main [data-act=choose],main [data-set],main [data-cell]').some(x => !x.disabled)) leaks.push(s); } }
+  log('No screen offers the instructor a way to edit', !leaks.length, leaks.join());
+  await T.go('trace'); await T.go('report'); log('Tess can read the report', T.text().includes('Entries by team member'));
+  await T.go('ideate'); await T.click('#tab-ideas'); await A.click('#tab-ideas');
+  await check('Tess sees the images but cannot add any', () => imgs(T, 'Magnet').length === 3 && !T.q('[data-act=picadd]'), () => T.card('Magnet')?.innerHTML.slice(0, 300)); await T.click(() => T.card('Magnet').querySelector('[data-act=pic]')); log('Or remove them', !!T.q('.big') && !T.q('[data-act=picdrop]')); await T.click(() => T.btn('Close'));
+  await T.click(() => T.card('Magnet').querySelector('[data-act=talk]')); T.fill('#a-body', 'What if the lid is <i>plastic</i>?'); await T.submit('#say');
+  await check('Her comment appears in the thread', () => T.dlg().includes('What if the lid is <i>plastic</i>?') && T.q('#a-body').value === '', () => T.dlg());
+  await check('Ann sees it arrive on the card and in the menu', () => A.card('Magnet').innerText.includes('1 comment') && A.q('#nav-comments').textContent === 'Comments (1)', () => A.q('#nav').innerText);
+  await A.go('comments'); await check('The Comments page shows what it is about and marks the instructor', () => A.text().includes('Magnet <b>lid</b>') && A.text().includes('Tess (instructor)'), () => A.text());
+  T.fill('#a-body', 'Half typed'); await A.click('main .list [data-act=talk]'); A.fill('#a-body', 'Good point, we will use a steel ring.'); await A.submit('#say');
+  await check('Ann’s reply reaches Tess without wiping what she is typing', () => T.dlg().includes('steel ring') && T.q('#a-body').value === 'Half typed', () => T.dlg());
+  await A.click('#dlg [data-act=cdone]'); await check('Marking it done clears the count for both', () => A.q('#nav-comments').textContent === 'Comments' && T.q('#nav-comments').textContent === 'Comments');
+  const bye = () => T.q('#dlg [data-act=cdrop]'); await T.click(bye); await T.click(bye); await check('Tess can delete her own comment', () => !A.dlg().includes('plastic') && !T.dlg().includes('plastic'));
+  await A.click(() => A.btn('Close')); await T.click(() => T.btn('Close'));
+  await T.go('define'); await T.click('main .tabs [data-act=talk]'); T.fill('#a-body', 'Phase note'); await T.submit('#say'); await T.click(() => T.btn('Close'));
+  await T.go('overview'); await T.click('main [data-act=talk]'); T.fill('#a-body', 'Project note'); await T.submit('#say'); await T.click(() => T.btn('Close'));
+  await check('Phase and project comments arrive', () => A.text().includes('Define phase') && A.text().includes('The whole project'), () => A.text());
+  await T.click('main a.next'); await check('Back on the class page, open comments are counted', () => T.qa('.class tbody td').some(d => d.textContent === '2'), () => T.text());
+  await A.click('#projects'); await A.click('[data-act=tset]'); const lv = () => A.q('[data-act=kleave]'); await A.click(lv); await A.click(lv); await check('Ann takes the team out of the class', () => A.q('#kjoin'));
+  await A.click(() => A.btn('Close')); await T.click('#kload'); await check('Tess no longer sees the team', () => T.text().includes('No teams yet'));
+  log('The comments stay with the team', A.text().includes('Phase note'));
+  const kd = () => T.q('[data-act=kdel]'); await T.click(kd); await T.click(kd); await check('Tess deletes the class', () => T.text().includes('Easier jar opening') && !T.w.location.hash.includes('class'));
+  T.f.remove(); T.c.channels = []; await A.go('ideate');
+
+  // Handing over the team
+  await A.click('#projects'); await A.click('[data-act=tset]'); const tl = () => A.q('[data-act=tlead]'); await A.click(tl); await A.click(tl);
+  await check('Ann hands the team to Ben', () => !A.q('[data-act=tlead]') && /Ben \(team leader\)/.test(A.dlg()), () => A.dlg()); await A.click(() => A.btn('Close'));
+  await B.click('#projects'); await wait(200); await B.click('[data-act=tset]'); const tb = () => B.q('[data-act=tlead]'); await B.click(tb); await B.click(tb);
+  await check('Ben can hand it back', () => /Ann \(team leader\)/.test(B.dlg()), () => B.dlg()); await B.click(() => B.btn('Close'));
+  // The developer deletes a project, a team and accounts
+  { const X = await launch(), Y = await launch(); await signUp(X, 'Xan'); X.fill('#a-tname', 'Doomed'); await X.submit('#tcreate'); await until(() => /[0-9A-F]{5}-[0-9A-F]{5}/.test(X.dlg()));
+    const jc = /[0-9A-F]{5}-[0-9A-F]{5}/.exec(X.dlg())[0]; await signUp(Y, 'Yve'); Y.fill('#a-code', jc); await Y.submit('#tjoin'); await until(() => Y.dlg().includes('Doomed'));
+    const tid = (await base.pg.query(`select id from teams where name = 'Doomed'`)).rows[0].id, one = async (n, t = tid) => (await base.pg.query(`insert into projects (team_id, name) values ($1, $2) returning id`, [t, n])).rows[0].id;
+    const p1 = await one('Plan <b>one</b>'), p2 = await one('Plan two'), pics = async () => (await base.pg.query(`select count(*)::int n from storage.objects where name like '${p1}%' or name like '${p2}%' or name like '%solo.jpg'`)).rows[0].n;
+    for (const p of [p1, p1, p2]) await base.pg.query(`insert into storage.objects (bucket_id, name, metadata) values ('sketches', $1 || '/' || gen_random_uuid() || '.jpg', '{"size":200000}')`, [p]);
+    await Y.click(() => Y.btn('Close')); await Y.c.sb.rpc('my_space', {}); const own = (await base.pg.query(`select t.id from teams t join profiles p on p.id = t.personal_for where p.name = 'Yve'`)).rows[0].id, p3 = await one('Yve alone', own); await base.pg.query(`insert into storage.objects (bucket_id, name) values ('sketches', $1 || '/solo.jpg')`, [p3]);
+    await V.go('admin'); await V.click('#aload'); await until(() => V.q('#am-' + tid)); log('The developer has no Delete button on their own account', V.qa('[data-act=adel]').length === V.qa('main [data-act=iset].text').length - 1);
+    const press = async s => { await V.click(s); await V.click(s); }, inBox = t => () => V.qa('#dlg .proj').find(x => x.innerText.includes(t)), key = (t, w) => () => inBox(t)()?.querySelectorAll('button')[w];
+    await V.click('#am-' + tid); await check('Managing a team lists its projects by name, safely', () => V.dlg().includes('Plan <b>one</b>') && V.dlg().includes('2 images') && V.dlg().includes('Delete this team'), () => V.dlg()); window.boxTeam = V.q('#dlg').innerHTML;
+    await V.click(key('Plan <b>', 0)); log('Deleting asks first', V.dlg().includes('Delete it?') && !(await base.pg.query(`select deleted d from projects where id = $1`, [p1])).rows[0].d); await V.click(key('Plan <b>', 0));
+    await check('A deleted project can be restored or deleted for good', () => V.dlg().includes('Deleted projects') && inBox('Plan <b>')().innerText.includes('Restore') && inBox('Plan <b>')().innerText.includes('Delete for good'), () => V.dlg()); window.boxGone = V.q('#dlg').innerHTML;
+    await V.click(key('Plan <b>', 0)); await check('Restoring puts it back', () => !V.dlg().includes('Deleted projects') && V.q('#toast').textContent.includes('Restored'), () => V.dlg()); await press(key('Plan <b>', 0)); await until(() => V.dlg().includes('Deleted projects'));
+    await press(key('Plan <b>', 1)); await check('Deleting it for good removes it and its images', () => !V.dlg().includes('Plan <b>') && V.dlg().includes('Plan two') && V.q('#toast').textContent.trim() === 'Deleted for good.', () => V.dlg() + V.q('#toast').textContent); log('Only its own images went', (await pics()) === 2, await pics());
+    await Y.click('#projects'); await wait(200); const oy = () => Y.qa('[data-act=topen]').find(b => b.parentElement.textContent.includes('Plan two')); await Y.click(oy); await until(() => Y.text().includes('Plan two'));
+    await press('#dlg [data-act=athide]'); await check('Deleting a team moves it to Deleted teams', () => !V.q('#dlg').open && V.q('#goneteams') && !V.qa('main table')[V.qa('main table').length - 1].innerText.includes('Doomed'), () => V.text().slice(-500)); window.goneTeams = V.q('main').innerHTML;
+    await Y.go('ideate'); await Y.click('#add-ideas'); Y.fill('#f-text', 'After the end'); await Y.submit('#form'); await check('A member who had it open is put back on their own work', () => !Y.text().includes('After the end') && Y.q('#mel').hidden === false, () => Y.text().slice(0, 200)); log('And nothing they typed was stored there', !(await base.pg.query(`select 1 from entries where data->>'text' = 'After the end'`)).rows.length);
+    await Y.click('#projects'); await wait(300); log('The team is gone from their menu', !Y.dlg().includes('Doomed'), Y.dlg()); await Y.click(() => Y.btn('Close'));
+    await V.click('#am-' + tid); await V.click(() => V.btn('Restore the team')); await check('Restoring brings it back', () => !V.q('#goneteams') && V.text().includes('Doomed')); await Y.click('#projects'); await check('For its members too', () => Y.dlg().includes('Doomed') && !!oy(), () => Y.dlg()); await Y.click(() => Y.btn('Close'));
+    const xid = X.c.uid, yid = Y.c.uid; await V.click('#ax-' + xid); await check('Deleting an account explains what happens', () => V.dlg().includes('can’t be undone') && V.dlg().includes('They lead 1 team'), () => V.dlg()); window.boxAccount = V.q('#dlg').innerHTML;
+    V.fill('#a-addr', 'yve@example.com'); await V.submit('#adel'); await check('The wrong address is refused', () => V.dlg().includes('not the email address of this account'), () => V.dlg());
+    V.fill('#a-addr', ' XAN@example.com '); await V.submit('#adel'); await check('The right one deletes the account', () => !V.q('#dlg').open && !V.q('#ax-' + xid) && V.q('#toast').textContent.includes('Account deleted'), () => V.dlg());
+    await check('A teammate now leads the team', () => /Doomed\s+Yve/.test(V.qa('main table')[V.qa('main table').length - 1].innerText), () => V.qa('main table')[V.qa('main table').length - 1].innerText);
+    await V.click('#ao-' + yid); await check('Someone’s own projects can be managed too', () => V.dlg().includes('Yve: own projects') && V.dlg().includes('Yve alone') && !V.dlg().includes('The whole team'), () => V.dlg()); await V.click(() => V.btn('Close'));
+    await V.click('#ax-' + yid); V.fill('#a-addr', 'yve@example.com'); await V.submit('#adel'); await check('Deleting an account takes its own projects and their images', () => !V.q('#ax-' + yid)); log('Its images are gone, and the team’s are not', (await pics()) === 1, await pics());
+    await V.click('#am-' + tid); await press('#dlg [data-act=athide]'); await until(() => V.q('#goneteams')); await V.click('#am-' + tid); await press('#dlg [data-act=atdel]'); await check('A team can be deleted for good', () => !V.q('#goneteams') && !V.text().includes('Doomed'), () => V.text().slice(-400)); log('With its projects and images', (await pics()) === 0 && !(await base.pg.query(`select 1 from projects where id = $1`, [p2])).rows.length);
+    await base.pg.query(`insert into storage.objects (bucket_id, name) values ('sketches', $1 || '/old.jpg')`, [crypto.randomUUID()]); await V.click('#aload'); await until(() => V.q('#aclear')); await press('#aclear'); await check('Images left from before can be cleared', () => !V.q('#aclear') && V.q('#toast').textContent.includes('1 image deleted'), () => V.q('#toast').textContent);
+    log('Everyone else’s images are untouched', (await base.pg.query(`select count(*)::int n from storage.objects`)).rows[0].n >= 3); log('No script errors while deleting', !X.errors.length && !Y.errors.length, [...X.errors, ...Y.errors].join()); X.f.remove(); Y.f.remove(); X.c.channels = []; Y.c.channels = []; }
+  await V.go('admin'); await V.click('#aclose'); await check('Close on Site admin goes back to the Challenge page', () => V.w.location.hash === '#overview' && !V.text().includes('Site admin') && !!V.q('#practice') && !V.q('nav').hidden, () => V.w.location.hash + V.text().slice(0, 200));
+  const Verr = V.errors; V.f.remove(); V.c.channels = [];
+
+  // Leaving and access
+  await A.click('#projects'); await A.click('[data-act=tset]'); const kick = () => A.qa('[data-act=tkick]').find(b => /Remove/.test(b.textContent)); await A.click(kick); log('Removing someone asks first', !!kick() && A.dlg().includes('Remove them?')); await A.click(kick);
+  await check('Ben is removed', () => !A.dlg().includes('Ben'));
+  await B.click('#add-ideas'); B.fill('#f-text', 'Too late'); await B.submit('#form');
+  await check('Ben is put back on his own work and told why', () => !B.text().includes('Too late') && B.q('#mel').hidden === false && B.q('#toast').textContent.length > 5, () => B.q('#toast').textContent);
+  log('Nothing Ben did after removal was stored', (await base.pg.query(`select count(*)::int c from entries where data->>'text' = 'Too late'`)).rows[0].c === 0);
+  await A.click(() => A.btn('Back to projects')); await A.click('[data-act=tdel]'); await A.click('[data-act=tdel]'); await check('Ann deletes the project', () => A.dlg().includes('No projects yet') && !A.text().includes('Shared with'));
+  await A.click('[data-act=tset]'); const gone = () => A.qa('[data-act=trest]').find(b => b.parentElement.textContent.includes('Easier jar')); await A.click(gone); await check('And can restore it', () => A.dlg().includes('Back to projects') && !gone(), () => A.dlg()); await A.click(() => A.btn('Back to projects')); await check('It is back in the team list', () => A.qa('[data-act=topen]').some(b => b.parentElement.textContent.includes('Easier jar')), () => A.dlg());
+  await A.click(() => A.btn('Close')); await A.click('#acct'); await A.click('#so'); await check('Signing out returns to this device’s projects', () => A.q('#acct').textContent === 'Sign in' && !A.text().includes('Shared with'));
+  log('No team content is left in the browser after signing out', !JSON.stringify(A.store).includes('Magnet'));
+  log('No script errors', !A.errors.length && !B.errors.length && !A2.errors.length && !T.errors.length && !Verr.length, [...A.errors, ...B.errors, ...A2.errors, ...T.errors, ...Verr].join(' | '));
+} catch (e) { log('Test run crashed', false, e.stack); }
+const bad = res.filter(r => !r.ok);
+document.getElementById('sum').textContent = `Finished: ${res.length - bad.length} of ${res.length} passed`;
+</script></body></html>
