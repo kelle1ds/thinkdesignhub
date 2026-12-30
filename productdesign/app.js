@@ -110,7 +110,7 @@ function clean(o) {
   for (const k in ob(o.ticks)) if (o.ticks[k]) p.ticks[k] = 1;
   for (const k of LISTS) p[k] = (Array.isArray(o[k]) ? o[k] : []).filter(x => x && typeof x === 'object').map(x => {
     const r = { id: s(x.id) || uid(), by: s(x.by) };
-    for (const [f, , ty, op] of T[k].f) { r[f] = ty === 'refs' ? a(x[f]) : s(x[f]); if (ty === 'select' && !op.includes(r[f])) r[f] = op[0]; if (ty === 'phase' && !PN.includes(r[f])) r[f] = PN[0]; if (ty === 'color' && !/^#[0-9a-f]{6}$/i.test(r[f])) r[f] = '#888888' }
+    for (const [f, , ty, op] of T[k].f) { r[f] = ty === 'refs' ? a(x[f]) : s(x[f]); if (ty === 'select' && !op.includes(r[f]) && !T[k].old?.includes(r[f])) r[f] = op[0]; if (ty === 'phase' && !PN.includes(r[f])) r[f] = PN[0]; if (ty === 'color' && !/^#[0-9a-f]{6}$/i.test(r[f])) r[f] = '#888888' }
     if (k === 'ideas') r.votes = [...new Set(a(x.votes))];
     return r });
   return p }
@@ -118,6 +118,9 @@ function adopt(o) { if (!o || !Array.isArray(o.projects) || !o.projects.length) 
   // A demonstration project saved before AEIOU was added gets its AEIOU notes.
   const p = clean(o), c = p.sample && T.aeiou.form.every(([k]) => o.brief?.[k] === undefined) && DEMOS.find(x => x[1] === p.name);
   if (c) { const b = c[4](day).brief; for (const [k] of T.aeiou.form) p.brief[k] = b[k] }
+  // Texture replaced Avoid on the mood board. The demonstration note is swapped, and notes people wrote themselves are kept.
+  const n = p.sample && p.look.find(x => x.group === 'Avoid' && /^(Fake leaves, garden|Red crosses, warning|Hospital beige, and)/.test(x.text)), d = n && DEMOS.find(x => x[1] === p.name);
+  if (d) Object.assign(n, { group: 'Texture', text: d[4](day).look.find(x => x.group === 'Texture').text });
   return p }) }; return true }
 const local = () => find(db.projects, db.cur) || db.projects[0], cur = () => TP || local();
 const me = () => { if (TP) return C.S.name; const t = cur().team; return t.includes(db.me) ? db.me : t[0] }, myKey = () => TP ? C.S.user.id : me();
@@ -174,6 +177,7 @@ function card(k, x, p) {
   return `<div class="card">${k === 'cmf' && !picture(x.pic, '') ? `<div class="swatch" style="background:${e(x.color)}"></div>` : picBtn(x.pic, t.h(x, p, u))}${g ? `<span class="tag ${g[1] || ''}">${e(k === 'ideas' && p.chosen === x.id ? 'Chosen concept' : g[0])}</span>` : ''}<h3>${e(t.h(x, p, u))}</h3><dl>${t.b(x, p, u).filter(b => b[1]).map(b => `<div><dt>${b[0]}</dt><dd>${e(b[1])}</dd></div>`).join('')}</dl>${foot(k, x, k === 'ideas' ? `<button id="vo-${e(x.id)}" data-act="vote" data-id="${e(x.id)}" aria-pressed="${on}" ${on ? 'style="border-color:var(--red)"' : ''}>${plural(x.votes.length, 'vote')}</button>` : '')}</div>` }
 // A finished mood board, uploaded as one picture and shown large.
 const wholeBoard = x => `<div class="card whole">${picBtn(x.pic, x.text)}<p>${e(x.text)}</p>${x.credit ? `<small>From: ${e(x.credit)}</small>` : ''}${foot('look', x)}</div>`;
+const boardOf = (t, l) => [...t.board, ...(t.old || []).filter(g => l.some(x => x.group === g))];   // a part that was removed shows only if it still holds notes
 const head = t => `<div class="tool"><div><h2>${t.t}</h2><p>${t.d}</p></div>`;
 
 const VIEW = {
@@ -201,7 +205,7 @@ function toolView(k, p, ph) {
   if (['brief', 'aeiou', 'matrix', 'dfm', 'hand'].includes(k)) return VIEW[k](p);
   const t = T[k], l = sorted(k, p), add = `<button id="add-${k}" class="go" data-act="add" data-k="${k}">Add ${/^[aeiou]/.test(t.one) ? 'an' : 'a'} ${t.one}</button>`;
   let body, pr = [...p.insights.map(n => n.hmw).filter(Boolean), ...PROMPTS];
-  if (t.board) body = l.filter(x => x.group === 'Whole board').map(wholeBoard).join('') + `<div class="board" style="--c:${ph.c}">${t.board.map((g, i) => `<div><h3>${g}</h3>${l.filter(x => x.group === g).map(x => note(k, x)).join('')}<button id="add-${k}-${i}" data-act="add" data-k="${k}" data-g="${g}">Add to ${g}</button></div>`).join('')}</div>`;
+  if (t.board) body = l.filter(x => x.group === 'Whole board').map(wholeBoard).join('') + `<div class="board" style="--c:${ph.c}">${boardOf(t, l).map((g, i) => `<div><h3>${g}</h3>${l.filter(x => x.group === g).map(x => note(k, x)).join('')}${t.board.includes(g) ? `<button id="add-${k}-${i}" data-act="add" data-k="${k}" data-g="${g}">Add to ${g}</button>` : ''}</div>`).join('')}</div>`;
   else if (!l.length) body = `<div class="empty"><h3>Nothing here yet</h3><p>${t.how[0]}</p></div>`;
   else if (k === 'morph') body = VIEW.morph(p, l);
   else body = `<div class="list">${(k === 'ideas' ? [...l].sort((a, b) => (b.stage === 'Concept') - (a.stage === 'Concept')) : l).map(x => card(k, x, p)).join('')}</div>`;
@@ -257,7 +261,7 @@ function field([k, l, ty = 'text', o, req], v, p) {
   if (ty === 'pic') return `<div><label for="${id}-file">${l}<small>Choose a file or take a photo. You can also paste a screenshot.${TP ? ` ${readers()} can see it. Leave out faces and private details.` : ''}</small><input id="${id}-file" type="file" data-pic accept="image/jpeg,image/png,image/webp"></label><input type="hidden" id="f-pic" name="pic" value="${e(v)}"><div class="prev" id="prev">${picture(v, 'Current picture')}</div><button type="button" id="nopic" class="text" data-act="nopic" ${picture(v, '') ? '' : 'hidden'}>Remove the picture</button></div>`;
   let c;
   if (ty === 'area') c = `<textarea ${a} maxlength="4000">${e(v)}</textarea>`;
-  else if (ty === 'select' || ty === 'phase') c = `<select ${a}>${(ty === 'phase' ? PN : k === 'weight' ? ['1', '2', '3', '4', '5'] : o).map(x => `<option ${x === (v || (ty === 'phase' ? '' : o[0])) ? 'selected' : ''}>${x}</option>`).join('')}</select>`;
+  else if (ty === 'select' || ty === 'phase') c = `<select ${a}>${(ty === 'phase' ? PN : k === 'weight' ? ['1', '2', '3', '4', '5'] : T.look.old.includes(v) ? [...o, v] : o).map(x => `<option ${x === (v || (ty === 'phase' ? '' : o[0])) ? 'selected' : ''}>${x}</option>`).join('')}</select>`;
   else if (ty === 'ref') { const l2 = k === 'idea' ? u.concepts(p) : p[o]; c = `<select ${a}>${opt('', l2.length ? 'Choose one' : 'Nothing to link yet')}${l2.map(x => opt(x.id, label(o, x))).join('')}</select>` }
   else if (ty === 'member') c = `<select ${a}>${opt('', 'Nobody yet')}${[...new Set([...p.team, ...(v ? [v] : [])])].map(x => opt(x, x)).join('')}</select>`;
   else if (ty === 'color') c = `<br><input ${a} type="color" value="${e(v || '#888888')}">`;
@@ -610,7 +614,7 @@ async function docx(phases, p) {
       if (k === 'hand') { body += list(HAND[0]); continue }
       if (k === 'matrix') { const c = u.concepts(p), ch = find(p.ideas, p.chosen); body += c.length && p.crit.length ? tab([['Criterion', 2.4], ['Weight', .8], ...c.map(x => [x.title, Math.max(1, 6 / c.length)])], [...p.crit.map(r => [r.name, r.weight, ...c.map(x => p.scores[r.id + '|' + x.id] || '')]), ['Weighted score, out of 100', '', ...c.map(x => score(p, x) + (scored(p, x) ? '' : ' (not finished)'))]], h.c) + (ch ? wl('Chosen', ch.title + '. ' + p.why) : wt('No concept chosen yet.')) : wt('Needs at least one concept and one criterion.'); continue }
       if (!l.length) { body += wt('Nothing recorded yet.'); continue }
-      if (t.board) { for (const x of l.filter(x => x.group === 'Whole board')) body += await pic(x.pic, x.text, 6.5, 5) + wt(x.text + (x.credit ? ' (From: ' + x.credit + ')' : '')); for (const g of t.board) { body += wt(g, 'Heading3'); const q = l.filter(x => x.group === g); if (!q.length) body += wt('Nothing recorded yet.'); for (const x of q) body += wt('• ' + x.text + (x.credit ? ' (From: ' + x.credit + ')' : x.from ? ' (' + x.from + ')' : '')) + await pic(x.pic, x.text, 2) } continue }
+      if (t.board) { for (const x of l.filter(x => x.group === 'Whole board')) body += await pic(x.pic, x.text, 6.5, 5) + wt(x.text + (x.credit ? ' (From: ' + x.credit + ')' : '')); for (const g of boardOf(t, l)) { body += wt(g, 'Heading3'); const q = l.filter(x => x.group === g); if (!q.length) body += wt('Nothing recorded yet.'); for (const x of q) body += wt('• ' + x.text + (x.credit ? ' (From: ' + x.credit + ')' : x.from ? ' (' + x.from + ')' : '')) + await pic(x.pic, x.text, 2) } continue }
       if (t.cols) { body += tab(t.cols, l.map(x => t.row(x, p, u)), h.c); for (const x of l) body += await pic(x.pic, t.h(x, p, u)); if (k === 'parts') body += wl('Total cost of parts', '$' + l.reduce((s, x) => s + x.cost * x.qty, 0).toFixed(2) + (l.some(x => x.cost === '') ? ' (some parts have no cost yet)' : '')); continue }
       if (k === 'market' && Object.values(p.axes).some(Boolean)) body += wt(`Map scales: ${p.axes.l || 'left'} to ${p.axes.r || 'right'}, and ${p.axes.b || 'bottom'} to ${p.axes.t || 'top'}, each from 1 to 10.`);
       for (const x of l) body += wt(t.h(x, p, u), 'Heading3') + await pic(x.pic, t.h(x, p, u)) + t.b(x, p, u).filter(b => b[1]).map(b => wl(...b)).join('') + (k === 'market' ? wl('Position', x.x + ' across, ' + x.y + ' up') : '');
@@ -670,7 +674,7 @@ document.addEventListener('change', ev => { const t = ev.target, s = t.dataset;
     // A teammate changed this text after it was drawn here: ask, rather than replace their words.
     if (TP && !same(now, t.defaultValue)) return textClash(s.set, t.value, mate());
     change(p => setAt(p, s.set, t.value), 1); t.defaultValue = t.value; const p = cur(), h = PH.find(x => x.id === route()); if (h) { const m = document.querySelector('.checks'); if (m) m.innerHTML = h.ck.map((c, j) => `<li>${tick(done(h, p)[j])}<span>${c[0]}</span></li>`).join('') } if (s.set.startsWith('axes')) document.querySelector('.map').outerHTML = map(p).slice(map(p).indexOf('<div class="map">')) } });
-addEventListener('hashchange', () => { if (dlg.open) dlg.close(); if (route() === 'class') loadClass(location.hash.slice(7)); if (route() === 'admin') loadAdmin(); draw(); scrollTo(0, 0); $('nav-' + route())?.scrollIntoView({ block: 'nearest', inline: 'center' }); $('main').focus({ preventScroll: true }) });
+addEventListener('hashchange', () => { if (!db) return;   /* still opening: start() draws the right page */ if (dlg.open) dlg.close(); if (route() === 'class') loadClass(location.hash.slice(7)); if (route() === 'admin') loadAdmin(); draw(); scrollTo(0, 0); $('nav-' + route())?.scrollIntoView({ block: 'nearest', inline: 'center' }); $('main').focus({ preventScroll: true }) });
 addEventListener('storage', async ev => { if (ev.key === KEY && ev.newValue) { try { const o = JSON.parse(ev.newValue); await loadPics(); if (adopt(o)) { undo = []; if (!dlg.open) draw() } } catch { } } });
 
 async function start(s) {
