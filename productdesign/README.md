@@ -8,7 +8,7 @@ A web app that walks product design and industrial design students through a pro
 
 | Phase | Tools | Bring to the review |
 |---|---|---|
-| Brief | Design brief, schedule | A one-page brief and a dated schedule |
+| Brief | Design brief, AEIOU, schedule | A one-page brief, AEIOU notes and a dated schedule |
 | Research | User observations, product map, body and hand sizes | Photos, a product map and a size sheet |
 | Define | Insights, weighted design criteria, mood board (built from notes or uploaded) | Insights, a specification and a mood board |
 | Ideate | Sketch wall with voting, idea mixer (morphological chart) | A wall of sketches and three or more concepts |
@@ -16,7 +16,7 @@ A web app that walks product design and industrial design students through a pro
 | Detail | Color, material and finish (CMF), parts list, manufacturing check | Final CAD, a CMF sheet and a costed parts list |
 | Present | Presentation plan, handoff checklist | Boards, a final model and clean files |
 
-Each phase also lists common tools, from markers and foam to Alias, Rhino, SolidWorks, Blender and KeyShot. The Toolbox page shows them all. The Case study page turns the entries into a portfolio draft.
+Each phase also lists common tools, from markers and foam to Alias, Rhino, SolidWorks, Blender and KeyShot. The Toolbox page shows them all. The Case study page turns the entries into a portfolio draft. Its "Copy for AI" button copies the draft with instructions for writing a final report in any AI tool. The app itself does not use AI. The instructions are `AIASK` in `content.js`.
 
 Pictures can be uploaded, taken with a phone or pasted. They are shrunk, then kept in the browser or, for online projects, in private storage. Backups and Word downloads include them.
 

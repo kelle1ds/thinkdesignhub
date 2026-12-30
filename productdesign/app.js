@@ -1,6 +1,6 @@
 /* Product Design Studio. Text and tools live in content.js; this file draws and saves them. */
 {
-const { T, PH, DFM, ALWAYS, HAND, TOOLS, DEMOS, CHALLENGES, CITE, REFS, NOTE, PROMPTS, sample } = window.ID_CONTENT;
+const { T, PH, DFM, ALWAYS, HAND, TOOLS, DEMOS, CHALLENGES, CITE, REFS, NOTE, AIASK, PROMPTS, sample } = window.ID_CONTENT;
 const $ = i => document.getElementById(i), PN = PH.map(h => h.t);
 const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -9,6 +9,7 @@ const day = (n = 0) => { const d = new Date(); d.setDate(d.getDate() + n); retur
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 const find = (l, id) => l.find(x => x.id === id);
 const LISTS = Object.keys(T).filter(k => T[k].f);
+const BOXES = [...T.brief.form, ...T.aeiou.form];   // AEIOU answers are saved with the brief
 
 /* Shared helpers, also passed to the functions in content.js */
 const u = {
@@ -102,7 +103,7 @@ function clean(o) {
   const s = v => typeof v === 'string' || typeof v === 'number' ? String(v) : '', a = v => Array.isArray(v) ? v.map(s).filter(Boolean) : [], ob = v => v && typeof v === 'object' ? v : {};
   const p = { id: s(o.id) || uid(), name: s(o.name) || 'Untitled project', team: a(o.team), sample: !!o.sample, given: !!o.given, chosen: s(o.chosen), why: s(o.why), brief: {}, axes: {}, scores: {}, combo: {}, ticks: {} };
   if (!p.team.length) p.team = ['Me'];
-  for (const [k] of T.brief.form) p.brief[k] = s(ob(o.brief)[k]);
+  for (const [k] of BOXES) p.brief[k] = s(ob(o.brief)[k]);
   for (const k of ['l', 'r', 'b', 't']) p.axes[k] = s(ob(o.axes)[k]);
   for (const k in ob(o.scores)) if ([1, 2, 3, 4, 5].includes(o.scores[k])) p.scores[k] = o.scores[k];
   for (const k in ob(o.combo)) p.combo[k] = s(o.combo[k]);
@@ -113,7 +114,11 @@ function clean(o) {
     if (k === 'ideas') r.votes = [...new Set(a(x.votes))];
     return r });
   return p }
-function adopt(o) { if (!o || !Array.isArray(o.projects) || !o.projects.length) return false; db = { cur: String(o.cur || ''), me: String(o.me || ''), projects: o.projects.map(clean) }; return true }
+function adopt(o) { if (!o || !Array.isArray(o.projects) || !o.projects.length) return false; db = { cur: String(o.cur || ''), me: String(o.me || ''), projects: o.projects.map(o => {
+  // A demonstration project saved before AEIOU was added gets its AEIOU notes.
+  const p = clean(o), c = p.sample && T.aeiou.form.every(([k]) => o.brief?.[k] === undefined) && DEMOS.find(x => x[1] === p.name);
+  if (c) { const b = c[4](day).brief; for (const [k] of T.aeiou.form) p.brief[k] = b[k] }
+  return p }) }; return true }
 const local = () => find(db.projects, db.cur) || db.projects[0], cur = () => TP || local();
 const me = () => { if (TP) return C.S.name; const t = cur().team; return t.includes(db.me) ? db.me : t[0] }, myKey = () => TP ? C.S.user.id : me();
 const dataOf = (k, x) => Object.fromEntries(T[k].f.map(f => [f[0], x[f[0]]]));
@@ -172,7 +177,8 @@ const wholeBoard = x => `<div class="card whole">${picBtn(x.pic, x.text)}<p>${e(
 const head = t => `<div class="tool"><div><h2>${t.t}</h2><p>${t.d}</p></div>`;
 
 const VIEW = {
-  brief: p => head(T.brief) + `</div><div class="brief">${T.brief.form.map(([k, l, h]) => `<label for="br-${k}">${l}<small>${h}</small><textarea id="br-${k}" data-set="brief.${k}" maxlength="4000">${e(p.brief[k])}</textarea></label>`).join('')}</div>`,
+  brief: (p, t = T.brief) => head(t) + `</div><div class="brief">${t.form.map(([k, l, h]) => `<label for="br-${k}">${l}<small>${h}</small><textarea id="br-${k}" data-set="brief.${k}" maxlength="4000">${e(p.brief[k])}</textarea></label>`).join('')}</div>`,
+  aeiou: p => VIEW.brief(p, T.aeiou),
   matrix(p) {
     const c = u.concepts(p), t = T.matrix;
     if (c.length < 2 || !p.crit.length) return head(t) + `</div><div class="empty"><h3>You need two concepts and a criterion first</h3><p>You have ${plural(c.length, 'concept')} and ${p.crit.length} criteria. Edit a sketch and set its stage to “Concept” to bring it here.</p>${goBtn('ideas', 'Open the sketch wall', 'go')} ${goBtn('crit', 'Open design criteria')}</div>`;
@@ -192,7 +198,7 @@ function map(p) { const x = p.axes, ax = [['l', 'Left'], ['r', 'Right'], ['b', '
   <div class="map">${ax.map(([k]) => x[k] ? `<span class="${k}">${e(x[k])}</span>` : '').join('')}${p.market.filter(m => m.x && m.y).map(m => `<button class="${m.kind === 'Our direction' ? 'us' : ''}" style="left:${8 + (m.x - 1) / 9 * 84}%;top:${88 - (m.y - 1) / 9 * 78}%" data-act="edit" data-k="market" data-id="${e(m.id)}" aria-label="Edit ${e(m.name)}">${e(m.name)}</button>`).join('')}</div>` }
 
 function toolView(k, p, ph) {
-  if (['brief', 'matrix', 'dfm', 'hand'].includes(k)) return VIEW[k](p);
+  if (['brief', 'aeiou', 'matrix', 'dfm', 'hand'].includes(k)) return VIEW[k](p);
   const t = T[k], l = sorted(k, p), add = `<button id="add-${k}" class="go" data-act="add" data-k="${k}">Add ${/^[aeiou]/.test(t.one) ? 'an' : 'a'} ${t.one}</button>`;
   let body, pr = [...p.insights.map(n => n.hmw).filter(Boolean), ...PROMPTS];
   if (t.board) body = l.filter(x => x.group === 'Whole board').map(wholeBoard).join('') + `<div class="board" style="--c:${ph.c}">${t.board.map((g, i) => `<div><h3>${g}</h3>${l.filter(x => x.group === g).map(x => note(k, x)).join('')}<button id="add-${k}-${i}" data-act="add" data-k="${k}" data-g="${g}">Add to ${g}</button></div>`).join('')}</div>`;
@@ -219,7 +225,7 @@ function caseStudy(p) {
   const ul = a => a.length ? `<ul>${a.map(x => `<li>${x}</li>`).join('')}</ul>` : '<p class="soft">Nothing recorded yet.</p>', tb = k => p[k].length ? table(T[k], p, sorted(k, p)) : '<p class="soft">Nothing recorded yet.</p>', c = u.concepts(p), ch = find(p.ideas, p.chosen);
   const final = p.boards.find(x => x.kind === 'Hero image' && picture(x.pic, ''));
   return `<h1>${e(p.name)}</h1><p style="margin-top:12px">${e(p.team.join(', '))}</p>${final ? `<div class="pics" style="grid-template-columns:minmax(0,1fr)"><figure>${picture(final.pic, p.name).replace('<svg', '<svg style="height:320px"').replace('<img', '<img style="height:auto;max-height:520px"')}</figure></div>` : ''}
-  <h2>The brief</h2>${T.brief.form.filter(f => p.brief[f[0]]).map(f => `<p><b>${f[1]}</b> ${e(p.brief[f[0]])}</p>`).join('') || '<p class="soft">Nothing recorded yet.</p>'}
+  <h2>The brief</h2>${T.brief.form.filter(f => p.brief[f[0]]).map(f => `<p><b>${f[1]}</b> ${e(p.brief[f[0]])}</p>`).join('') || '<p class="soft">Nothing recorded yet.</p>'}${T.aeiou.form.some(f => p.brief[f[0]]) ? `<h3>The situation (AEIOU)</h3>${T.aeiou.form.filter(f => p.brief[f[0]]).map(f => `<p><b>${f[1]}.</b> ${e(p.brief[f[0]])}</p>`).join('')}` : ''}
   <h2>What we learned</h2>${ul(p.people.map(x => `<b>${e(x.who)}.</b> ${x.quote ? '“' + e(x.quote) + '” ' : ''}${e(x.saw)}`))}<h3>Insights</h3>${ul(p.insights.map(x => e(T.insights.h(x)) + '.'))}<h3>Body and hand sizes</h3>${tb('body')}
   <h2>What a good answer had to do</h2>${tb('crit')}
   <h2>Exploring</h2><p>${plural(p.ideas.length, 'sketch').replace('sketchs', 'sketches')}, narrowed to ${plural(c.length, 'concept')}.</p>${pics(p.ideas, x => x.title)}
@@ -227,7 +233,7 @@ function caseStudy(p) {
   <h2>Making and testing</h2>${pics(sorted('models', p).slice().reverse(), x => x.name + (x.learned ? '. ' + x.learned : ''))}${tb('tests')}${p.loops.length ? `<h3>When we went back</h3>${ul(p.loops.map(l => `<b>${e(T.loops.h(l))}.</b> ${e(l.learned)} ${e(l.change)}`))}` : ''}
   <h2>Color, material and finish</h2>${p.cmf.length ? `<div class="chips">${p.cmf.map(x => `<div style="background:${e(x.color)};color:${parseInt(x.color.slice(1, 3), 16) * .3 + parseInt(x.color.slice(3, 5), 16) * .59 + parseInt(x.color.slice(5, 7), 16) * .11 > 140 ? '#1b1a17' : '#fff'}">${e(x.part)}</div>`).join('')}</div>` : ''}${tb('cmf')}
   <h2>Parts and making</h2>${tb('parts')}<h2>Presentation</h2>${ul(p.boards.map(b => `<b>${e(b.kind)}.</b> ${e(b.title)}`))}` }
-const caseView = p => `<section class="noprint"><div class="wrap"><div class="tool" style="margin:0"><div><h2>Case study draft</h2><p>Built from what you recorded, in the order a portfolio reviewer expects. Cut it hard before you show it.</p></div><div class="row"><button id="copyr" class="go" data-act="copyr">Copy the text</button>${canSave ? '<button id="wordall" data-act="word">Download everything (Word)</button>' : ''}</div></div></div></section><section><div class="wrap"><article class="report" id="rep">${caseStudy(p)}</article></div></section>`;
+const caseView = p => `<section class="noprint"><div class="wrap"><div class="tool" style="margin:0"><div><h2>Case study draft</h2><p>Built from what you recorded, in the order a portfolio reviewer expects. Cut it hard before you show it.</p><p class="soft" style="margin-top:8px"><b>Copy for AI</b> adds instructions for writing a final report and leaves out the team list. Remove any other names and private details before you paste it into an AI tool, and follow your course&rsquo;s rules on AI.</p></div><div class="row"><button id="copyr" class="go" data-act="copyr">Copy the text</button><button id="copyai" data-act="copyai">Copy for AI</button>${canSave ? '<button id="wordall" data-act="word">Download everything (Word)</button>' : ''}</div></div></div></section><section><div class="wrap"><article class="report" id="rep">${caseStudy(p)}</article></div></section>`;
 
 function draw() {
   const p = cur(), r = route(), was = document.activeElement, f = was?.id, at = was && /^(TEXTAREA|INPUT)$/.test(was.tagName) && was.type !== 'checkbox' ? [was.selectionStart, was.selectionEnd, was.scrollTop] : null, apart = ['class', 'admin'].includes(r); if (!TP) db.cur = p.id; later = false;
@@ -489,7 +495,7 @@ async function startOnline(tid, c) {
 const getAt = s => { const [a, b] = s.split('.'), p = cur(); return b ? p[a][b] ?? '' : p[a] }, setAt = (p, s, v) => { const [a, b] = s.split('.'); if (b) p[a][b] = v; else p[a] = v };
 const same = (a, b) => { const n = s => String(s ?? '').replace(/\r\n?/g, '\n').replace(/^\n/, ''); return n(a) === n(b) };
 function textClash(set, mine, who) {
-  const f = T.brief.form.find(x => 'brief.' + x[0] === set);
+  const f = BOXES.find(x => 'brief.' + x[0] === set);
   show(`<form id="mine" data-set-to="${e(set)}"><h2 id="dt">${f ? f[1] : set === 'why' ? 'Why did you choose it?' : 'Two versions'}</h2><p>${e(who)} changed this while you were writing. Choose what to keep, or combine the two.</p><div><b>Their version</b><p class="soft" style="white-space:pre-wrap">${e(getAt(set)) || '(empty)'}</p></div><label for="a-mine">Your version<textarea id="a-mine" name="mine" maxlength="4000" rows="6">${e(mine)}</textarea></label><div class="row"><button class="go">Use my version</button><button type="button" data-act="close">Keep theirs</button></div></form>`) }
 function nextClash() {
   if (dlg.open || !clash.length || !TP) return; const c = clash.shift();
@@ -599,7 +605,7 @@ async function docx(phases, p) {
   for (const h of phases) {
     body += wt(h.t, 'Heading1');
     for (const k of h.tools) { const t = T[k], l = t.f ? sorted(k, p) : []; body += wt(t.t, 'Heading2');
-      if (k === 'brief') { body += t.form.map(f => wl(f[1], p.brief[f[0]] || 'Not written yet')).join(''); continue }
+      if (t.form) { body += t.form.map(f => wl(f[1], p.brief[f[0]] || 'Not written yet')).join(''); continue }
       if (k === 'dfm') { body += u.groups(p).map(list).join(''); continue }
       if (k === 'hand') { body += list(HAND[0]); continue }
       if (k === 'matrix') { const c = u.concepts(p), ch = find(p.ideas, p.chosen); body += c.length && p.crit.length ? tab([['Criterion', 2.4], ['Weight', .8], ...c.map(x => [x.title, Math.max(1, 6 / c.length)])], [...p.crit.map(r => [r.name, r.weight, ...c.map(x => p.scores[r.id + '|' + x.id] || '')]), ['Weighted score, out of 100', '', ...c.map(x => score(p, x) + (scored(p, x) ? '' : ' (not finished)'))]], h.c) + (ch ? wl('Chosen', ch.title + '. ' + p.why) : wt('No concept chosen yet.')) : wt('Needs at least one concept and one criterion.'); continue }
@@ -644,12 +650,13 @@ const ACT = {
   psample() { const x = db.projects.find(p => isDemo(p, CANNED)); if (x) return ACT.popen({ id: x.id }); dlg.close(); leaveTeam(); change(() => addProject(clean(sample(day)))); goHome() },
   // Opens your copy of a worked example, or makes one. An earlier version filled in only the brief: a copy like that is replaced if nothing was added to it.
   demo(d) { const c = DEMOS.find(x => x[0] === d.w), x = db.projects.find(p => isDemo(p, c[1])); if (x) return ACT.popen({ id: x.id });
-    const bare = p => p.name === c[1] && p.given && !p.why && LISTS.every(k => !p[k].length) && T.brief.form.every(([k]) => p.brief[k] === c[3][k]);
+    const bare = p => p.name === c[1] && p.given && !p.why && LISTS.every(k => !p[k].length) && BOXES.every(([k]) => p.brief[k] === (c[3][k] || ''));
     leaveTeam(); change(() => { db.projects = db.projects.filter(p => !bare(p)); addProject(clean(c[4](day))) }); goHome() },
   chal(d, b) { if (!C?.S.user) return; const c = CHALLENGES.find(x => x[0] === d.w);
     return C.S.teams.length ? where(`Start “${c[1]}”`, 'Who is it for? If your team has already started it, you will join that copy.', 'chalgo', `data-w="${d.w}"`) : act(b.closest('.card'), () => startOnline('', c)) },
   psave: async () => saveFile(slug(cur()) + '.json', await backup(cur()), 'application/json'), pcopy: async () => copy(await backup(cur())), pimport: () => importText($('paste').value),
   copyr: () => copy($('rep').innerText),
+  copyai: () => { const p = cur(), t = $('rep').innerText, names = p.team.join(', '); copy(AIASK + '\n' + (names ? t.replace('\n' + names, () => '\n[Team names left out]') : t)) },
   async word(d, b) { const p = cur(), h = PH.find(x => x.id === d.h); b.disabled = true; try { const f = await docx(h ? [h] : PH, p); await saveFile(slug(p) + '-' + (h ? h.id : 'project') + '.docx', f, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') } catch (x) { toast('The Word file could not be made. ' + x.message) } finally { b.disabled = false } } };
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-act]'); if (b) ACT[b.dataset.act]?.(b.dataset, b) });
 document.addEventListener('change', ev => { const t = ev.target, s = t.dataset;
