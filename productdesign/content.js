@@ -186,7 +186,19 @@ const CHALLENGES = [
     environments: 'Starting guesses to check: a small, humid bathroom with hard surfaces that make the noise worse. There is little counter space, and water is close by. Some people move to a bedroom for a better mirror or outlet.',
     interactions: 'Starting guesses to check: the wrist bends to aim at the back of the head, and thumbs press buttons by accident. The cord catches on things. People shout over the noise, or wait to dry their hair until others are awake.',
     objects: 'Starting guesses to check: a dryer, a nozzle that falls off or gets lost, brushes, clips, a towel, a mirror, and a drawer or hook. Look for workarounds, such as a dryer held between the knees or propped on a shelf.',
-    actors: 'Starting guesses to check: people with long, thick, curly or short hair, who may need very different things. Include someone with a sore shoulder, a parent with a child, a left-handed person, and someone who avoids dryers because of the noise.' }]];
+    actors: 'Starting guesses to check: people with long, thick, curly or short hair, who may need very different things. Include someone with a sore shoulder, a parent with a child, a left-handed person, and someone who avoids dryers because of the noise.' }],
+  ['desk', 'A desk organizer that earns its space', 'Home office', {
+    problem: 'Small desks fill up with pens, cables, keys and notes. Most organizers take up a lot of the desk themselves, look like office supplies, and turn into a place where clutter collects.',
+    users: 'People who work or study at a small desk, such as students, renters and people who work from home. Also anyone who shares a desk or clears it at the end of the day.',
+    context: 'A small desk or a kitchen table that already holds a laptop, a lamp and a drink. It is in view all day, including on video calls, and is reached for without looking.',
+    limits: 'Takes up no more desk than a postcard, 100 by 150 mm, even when full. Holds the five things your research shows people reach for most. Does not tip when something is pulled out with one hand. Retail price of $35 or less, and no more than two materials.',
+    success: 'After a week of use, people still put their five things back in it and have more clear desk than before. They find each thing in a few seconds. Shown beside five organizers already on sale, most people pick it as the one they have not seen before and would leave out on show.',
+    out: 'Drawers, wall shelves and whole desks. Also electronics, such as chargers, lights and speakers. A cable may be held in place, but not powered.',
+    activities: 'Starting guesses to check: sit down, push things aside and open a laptop. Reach for a pen, a charger or earbuds many times a day. Write a note and stick it somewhere. Drop keys and mail on the desk, then clear a space to eat or to start again tomorrow.',
+    environments: 'Starting guesses to check: a narrow desk against a wall, a bedroom corner or a shared kitchen table. The back edge is hard to reach and the front edge is always in use. Light comes from one side, and the desk is seen from the doorway and on camera.',
+    interactions: 'Starting guesses to check: people reach without looking and knock over a cup of pens. They dig to the bottom for small things, and put things down in the nearest free spot. Someone else borrows the scissors and does not bring them back.',
+    objects: 'Starting guesses to check: pens, a charger, earbuds, keys, sticky notes, scissors, paper clips and coins. Look for things used as organizers that were not made for it, such as mugs, jars, boxes and plates. Count what is never touched.',
+    actors: 'Starting guesses to check: students, people who work from home, and people who share a desk or a table. Include someone tidy and someone who likes everything in sight, a left-handed person, and someone who gave up on an organizer they bought.' }]];
 
 /* Credit for the methods. Books were checked against publisher or library records in December 2026. */
 const CITE = {

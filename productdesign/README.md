@@ -20,7 +20,7 @@ Each phase also lists common tools, from markers and foam to Alias, Rhino, Solid
 
 Pictures can be uploaded, taken with a phone or pasted. They are shrunk, then kept in the browser or, for online projects, in private storage. Backups and Word downloads include them.
 
-Three demonstration projects are included: a light, a peeler and a watering can. Their people, numbers and quotes are made up. They are for learning the process, not designs to build. Three design challenges (a stool, a repair kit and a hair dryer) come with only the brief filled in, plus starting AEIOU notes for students to check.
+Three demonstration projects are included: a light, a peeler and a watering can. Their people, numbers and quotes are made up. They are for learning the process, not designs to build. Four design challenges (a stool, a repair kit, a hair dryer and a desk organizer) come with only the brief filled in, plus starting AEIOU notes for students to check.
 
 ## Run it
 
