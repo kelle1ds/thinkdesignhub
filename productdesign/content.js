@@ -198,7 +198,19 @@ const CHALLENGES = [
     environments: 'Starting guesses to check: a narrow desk against a wall, a bedroom corner or a shared kitchen table. The back edge is hard to reach and the front edge is always in use. Light comes from one side, and the desk is seen from the doorway and on camera.',
     interactions: 'Starting guesses to check: people reach without looking and knock over a cup of pens. They dig to the bottom for small things, and put things down in the nearest free spot. Someone else borrows the scissors and does not bring them back.',
     objects: 'Starting guesses to check: pens, a charger, earbuds, keys, sticky notes, scissors, paper clips and coins. Look for things used as organizers that were not made for it, such as mugs, jars, boxes and plates. Count what is never touched.',
-    actors: 'Starting guesses to check: students, people who work from home, and people who share a desk or a table. Include someone tidy and someone who likes everything in sight, a left-handed person, and someone who gave up on an organizer they bought.' }]];
+    actors: 'Starting guesses to check: students, people who work from home, and people who share a desk or a table. Include someone tidy and someone who likes everything in sight, a left-handed person, and someone who gave up on an organizer they bought.' }],
+  ['chair', 'A chair that moves out with you', 'Dorm and apartment', {
+    problem: 'Young adults move often and live in small rooms. The chairs they can afford are heavy, plain or worn out within a year, so they sit on the bed, or leave the chair at the curb on moving day.',
+    users: 'College students and young adults, about 18 to 28, in a dorm room or a first apartment. Also the friends who drop in, and whoever helps carry things on moving day.',
+    context: 'One small room used for sleeping, studying, eating and seeing friends. The chair is moved around during the day, shows up in photos and video calls, and goes up and down stairs at least once a year.',
+    limits: 'Weighs 4 kg or less, so one person can carry it up three flights of stairs with one hand. Fits through a 700 mm doorway and in the back of a small car. Holds the load required by the seating standard you choose. Retail price of $120 or less, with no tools needed to set it up.',
+    success: 'People aged 18 to 28 pick it over five chairs at a similar price, and say it does not look like any of them. They carry it up three flights without stopping, and sit in it for 45 minutes without wanting to move to the bed.',
+    out: 'Desk chairs on wheels, sofas, beanbags and stools. Also anything fixed to a wall or floor. Nobody sits on a model until it has held the full test load safely.',
+    activities: 'Starting guesses to check: study, eat, scroll on a phone, play games, talk with friends and get dressed. Turn the chair to face the desk, the bed or a screen. Pile clothes on it at night, then carry it out at the end of the year.',
+    environments: 'Starting guesses to check: a shared dorm room with a bed, a desk and little open floor, or a studio apartment with thin walls. Floors may be tile, carpet or old wood. Stairs are narrow, the elevator is busy, and landlords charge for damage.',
+    interactions: 'Starting guesses to check: people sit sideways, cross-legged or with their feet up. They lift the chair by the back, or drag it when their hands are full. Friends take the best seat, and roommates borrow it. People show their room to others online.',
+    objects: 'Starting guesses to check: the chair that came with the room, a bed used as a sofa, floor cushions, a laptop, a blanket, string lights and posters. Look for a chair that only holds clothes, and for what gets left at the curb on moving day.',
+    actors: 'Starting guesses to check: students, young adults in a first job, and roommates who share furniture and taste. Include someone very tall, someone short, someone with a bigger body, a person with back pain, and a parent who helps pay or carry.' }]];
 
 /* Credit for the methods. Books were checked against publisher or library records in December 2026. */
 const CITE = {
