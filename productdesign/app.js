@@ -145,7 +145,8 @@ function adopt(o) { if (!o || !Array.isArray(o.projects) || !o.projects.length) 
   if (d) Object.assign(n, { group: 'Texture', text: d[4](day).look.find(x => x.group === 'Texture').text });
   return p }) }; return true }
 const local = () => find(db.projects, db.cur) || db.projects[0], cur = () => TP || local();
-const me = () => { if (TP) return C.S.name; const t = cur().team; return t.includes(db.me) ? db.me : t[0] }, myKey = () => TP ? C.S.user.id : me();
+// Someone signed in is known by their account name, even in a demonstration project. Anyone else picks a name under Working as.
+const me = () => { if (C?.S.user && C.S.name) return C.S.name; const t = cur().team; return t.includes(db.me) ? db.me : t[0] }, myKey = () => TP ? C.S.user.id : me();
 const dataOf = (k, x) => Object.fromEntries(T[k].f.map(f => [f[0], x[f[0]]]));
 function rebuild() { const r = C?.project(); TP = r ? Object.assign(clean(r.raw), { tid: r.tid, tname: r.tname, personal: r.personal, ro: r.ro, className: r.className, instructor: r.instructor, comments: r.comments }) : null }
 // A flat picture of a project, one line per card or box, so we can see exactly what an action changed.
@@ -270,7 +271,7 @@ const caseView = p => `<section class="noprint"><div class="wrap"><div class="to
 
 function draw() {
   const p = cur(), r = route(), was = document.activeElement, f = was?.id, at = was && /^(TEXTAREA|INPUT)$/.test(was.tagName) && was.type !== 'checkbox' ? [was.selectionStart, was.selectionEnd, was.scrollTop] : null, apart = ['class', 'admin'].includes(r); if (!TP) db.cur = p.id; later = false;
-  $('mel').hidden = !!TP; $('pclose').hidden = apart || p.sample && !TP; $('acct').hidden = !C; $('acct').textContent = C?.S.user ? C.S.name || 'Account' : 'Sign in'; syncText(); roomText(); document.querySelector('nav').hidden = apart;
+  $('mel').hidden = !!C?.S.user; $('pclose').hidden = apart || p.sample && !TP; $('acct').hidden = !C; $('acct').textContent = C?.S.user ? C.S.name || 'Account' : 'Sign in'; syncText(); roomText(); document.querySelector('nav').hidden = apart;
   $('projects').textContent = apart ? 'Projects' : 'Projects: ' + p.name; $('undo').disabled = !(TP ? tundo : undo).length;
   $('me').innerHTML = p.team.map(t => `<option ${t === me() ? 'selected' : ''}>${e(t)}</option>`).join('');
   const x = $('nav').scrollLeft; $('nav').innerHTML = [['overview', 'Challenge'], ...PH.map(h => [h.id, h.t]), ['toolbox', 'Toolbox'], ['case-study', 'Case study'], ...(talks() ? [['comments', 'Comments' + (n => n ? ` (${n})` : '')(new Set(p.comments.filter(c => !c.done).map(c => c.kind + '\n' + c.target)).size)]] : [])].map(n => `<a id="nav-${n[0]}" href="#${n[0]}" ${n[0] === r ? 'aria-current="page"' : ''}>${n[1]}</a>`).join(''); $('nav').scrollLeft = x;
