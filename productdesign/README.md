@@ -9,7 +9,7 @@ A web app that walks product design and industrial design students through a pro
 | Phase | Tools | Bring to the review |
 |---|---|---|
 | Brief | Design brief, AEIOU, schedule | A one-page brief, AEIOU notes and a dated schedule |
-| Research | User observations, product map, body and hand sizes | Photos, a product map and a size sheet |
+| Research | User observations, product map, body and hand sizes, brand emulation | Photos, a product map, a size sheet and a brand study |
 | Define | Insights, weighted design criteria, mood board (built from notes or uploaded) | Insights, a specification and a mood board |
 | Ideate | Sketch wall with voting, idea mixer (morphological chart) | A wall of sketches and three or more concepts |
 | Develop | Concept scoring, models, user tests, critique notes, going back | A chosen concept, proven by models and tests |
@@ -20,7 +20,7 @@ Each phase also lists common tools, from markers and foam to Alias, Rhino, Solid
 
 Pictures can be uploaded, taken with a phone or pasted. They are shrunk, then kept in the browser or, for online projects, in private storage. Backups and Word downloads include them.
 
-Three demonstration projects are included: a light, a peeler and a watering can. Their people, numbers and quotes are made up. They are for learning the process, not designs to build. Six design challenges (a stool, a repair kit, a hair dryer, a desk organizer, a chair and a compact camera) come with the brief filled in, starting AEIOU notes for students to check, and three example observations. The observations are made up and labelled that way. They are shown on the page but never saved in a project, so they do not count as research or appear in the case study.
+Three demonstration projects are included: a light, a peeler and a watering can. Their people, numbers and quotes are made up. They are for learning the process, not designs to build. Their Brand emulation pages discuss real brands, which are not connected with this app. Six design challenges (a stool, a repair kit, a hair dryer, a desk organizer, a chair and a compact camera) come with the brief filled in, starting AEIOU notes for students to check, and three example observations. The observations are made up and labelled that way. They are shown on the page but never saved in a project, so they do not count as research or appear in the case study.
 
 ## Run it
 

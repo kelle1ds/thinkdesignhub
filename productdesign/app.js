@@ -9,7 +9,7 @@ const day = (n = 0) => { const d = new Date(); d.setDate(d.getDate() + n); retur
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 const find = (l, id) => l.find(x => x.id === id);
 const LISTS = Object.keys(T).filter(k => T[k].f);
-const BOXES = [...T.brief.form, ...T.aeiou.form];   // AEIOU answers are saved with the brief
+const BOXES = [...T.brief.form, ...T.aeiou.form, ...T.brand.form];   // AEIOU and brand answers are saved with the brief
 
 /* Shared helpers, also passed to the functions in content.js */
 const u = {
@@ -110,14 +110,18 @@ function clean(o) {
   for (const k in ob(o.ticks)) if (o.ticks[k]) p.ticks[k] = 1;
   for (const k of LISTS) p[k] = (Array.isArray(o[k]) ? o[k] : []).filter(x => x && typeof x === 'object').map(x => {
     const r = { id: s(x.id) || uid(), by: s(x.by) };
-    for (const [f, , ty, op] of T[k].f) { r[f] = ty === 'refs' ? a(x[f]) : s(x[f]); if (ty === 'select' && !op.includes(r[f]) && !T[k].old?.includes(r[f])) r[f] = op[0]; if (ty === 'phase' && !PN.includes(r[f])) r[f] = PN[0]; if (ty === 'color' && !/^#[0-9a-f]{6}$/i.test(r[f])) r[f] = '#888888' }
+    for (const [f, , ty, op] of T[k].f) { r[f] = ty === 'refs' ? a(x[f]) : s(x[f]); if (ty === 'select' && !op.includes(r[f]) && !T[k].old?.includes(r[f]) && !T[k].brand?.includes(r[f])) r[f] = op[0]; if (ty === 'phase' && !PN.includes(r[f])) r[f] = PN[0]; if (ty === 'color' && !/^#[0-9a-f]{6}$/i.test(r[f])) r[f] = '#888888' }
     if (k === 'ideas') r.votes = [...new Set(a(x.votes))];
     return r });
   return p }
+const isBrand = x => T.look.brand.includes(x?.group);   // picture notes that belong to Brand emulation, not to the mood board
 function adopt(o) { if (!o || !Array.isArray(o.projects) || !o.projects.length) return false; db = { cur: String(o.cur || ''), me: String(o.me || ''), projects: o.projects.map(o => {
   // A demonstration project saved before AEIOU was added gets its AEIOU notes.
   const p = clean(o), c = p.sample && T.aeiou.form.every(([k]) => o.brief?.[k] === undefined) && DEMOS.find(x => x[1] === p.name);
   if (c) { const b = c[4](day).brief; for (const [k] of T.aeiou.form) p.brief[k] = b[k] }
+  // One saved before Brand emulation was added gets that too.
+  const m = p.sample && T.brand.form.every(([k]) => o.brief?.[k] === undefined) && DEMOS.find(x => x[1] === p.name);
+  if (m) { const b = clean(m[4](day)); for (const [k] of T.brand.form) p.brief[k] = b.brief[k]; p.look.push(...b.look.filter(isBrand)) }
   // Texture replaced Avoid on the mood board. The demonstration note is swapped, and notes people wrote themselves are kept.
   const n = p.sample && p.look.find(x => x.group === 'Avoid' && /^(Fake leaves, garden|Red crosses, warning|Hospital beige, and)/.test(x.text)), d = n && DEMOS.find(x => x[1] === p.name);
   if (d) Object.assign(n, { group: 'Texture', text: d[4](day).look.find(x => x.group === 'Texture').text });
@@ -183,6 +187,9 @@ const head = t => `<div class="tool"><div><h2>${t.t}</h2><p>${t.d}</p></div>`;
 const VIEW = {
   brief: (p, t = T.brief) => head(t) + `</div><div class="brief">${t.form.map(([k, l, h]) => `<label for="br-${k}">${l}<small>${h}</small><textarea id="br-${k}" data-set="brief.${k}" maxlength="4000">${e(p.brief[k])}</textarea></label>`).join('')}</div>`,
   aeiou: p => VIEW.brief(p, T.aeiou),
+  brand(p) { const t = T.brand, l = p.look.filter(isBrand), say = ['What you can see: shape, color, lettering, packaging.', 'What yours could look like or say. Sketches are fine.'];
+    return VIEW.brief(p, t).replace('<div class="brief">', `<details ${l.length || p.brief.brandname ? '' : 'open'}><summary>How to use this tool</summary><ol>${t.how.map(h => `<li>${h}</li>`).join('')}</ol></details><h3 style="margin-bottom:12px">In words</h3><div class="brief">`)
+    + `<h3 style="margin-top:32px">In pictures</h3><p style="margin:6px 0 16px">Add photos, screenshots or sketches side by side, with a note on what each one shows.</p><div class="board" style="--c:${PH[1].c};grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))">${T.look.brand.map((g, i) => `<div><h3>${g}</h3><p class="soft">${say[i]}</p>${l.filter(x => x.group === g).map(x => note('look', x)).join('')}<button id="add-brand-${i}" data-act="add" data-k="look" data-g="${g}">Add to ${g}</button></div>`).join('')}</div>` },
   matrix(p) {
     const c = u.concepts(p), t = T.matrix;
     if (c.length < 2 || !p.crit.length) return head(t) + `</div><div class="empty"><h3>You need two concepts and a criterion first</h3><p>You have ${plural(c.length, 'concept')} and ${p.crit.length} criteria. Edit a sketch and set its stage to “Concept” to bring it here.</p>${goBtn('ideas', 'Open the sketch wall', 'go')} ${goBtn('crit', 'Open design criteria')}</div>`;
@@ -205,8 +212,8 @@ function map(p) { const x = p.axes, ax = [['l', 'Left'], ['r', 'Right'], ['b', '
 function examples(p) { const c = !p.sample && CHALLENGES.find(x => x[1] === p.name);
   return c ? `<div id="examples" style="margin-top:32px"><h3>Example observations</h3><p style="margin:6px 0 16px">These people and quotes are made up, to show you what to record. They are not part of your project, so add your own.</p><div class="list">${c[4].map(x => `<div class="card"><span class="tag">Made-up example</span><h3>${e(x.who)}</h3><dl>${T.people.b(x).map(b => `<div><dt>${b[0]}</dt><dd>${e(b[1])}</dd></div>`).join('')}</dl></div>`).join('')}</div></div>` : '' }
 function toolView(k, p, ph) {
-  if (['brief', 'aeiou', 'matrix', 'dfm', 'hand'].includes(k)) return VIEW[k](p);
-  const t = T[k], l = sorted(k, p), add = `<button id="add-${k}" class="go" data-act="add" data-k="${k}">Add ${/^[aeiou]/.test(t.one) ? 'an' : 'a'} ${t.one}</button>`;
+  if (['brief', 'aeiou', 'brand', 'matrix', 'dfm', 'hand'].includes(k)) return VIEW[k](p);
+  const t = T[k], l = k === 'look' ? p.look.filter(x => !isBrand(x)) : sorted(k, p), add = `<button id="add-${k}" class="go" data-act="add" data-k="${k}">Add ${/^[aeiou]/.test(t.one) ? 'an' : 'a'} ${t.one}</button>`;
   let body, pr = [...p.insights.map(n => n.hmw).filter(Boolean), ...PROMPTS];
   if (t.board) body = l.filter(x => x.group === 'Whole board').map(wholeBoard).join('') + `<div class="board" style="--c:${ph.c}">${boardOf(t, l).map((g, i) => `<div><h3>${g}</h3>${l.filter(x => x.group === g).map(x => note(k, x)).join('')}${t.board.includes(g) ? `<button id="add-${k}-${i}" data-act="add" data-k="${k}" data-g="${g}">Add to ${g}</button>` : ''}</div>`).join('')}</div>`;
   else if (!l.length) body = `<div class="empty"><h3>Nothing here yet</h3><p>${t.how[0]}</p></div>`;
@@ -233,7 +240,7 @@ function caseStudy(p) {
   const final = p.boards.find(x => x.kind === 'Hero image' && picture(x.pic, ''));
   return `<h1>${e(p.name)}</h1><p style="margin-top:12px">${e(p.team.join(', '))}</p>${final ? `<div class="pics" style="grid-template-columns:minmax(0,1fr)"><figure>${picture(final.pic, p.name).replace('<svg', '<svg style="height:320px"').replace('<img', '<img style="height:auto;max-height:520px"')}</figure></div>` : ''}
   <h2>The brief</h2>${T.brief.form.filter(f => p.brief[f[0]]).map(f => `<p><b>${f[1]}</b> ${e(p.brief[f[0]])}</p>`).join('') || '<p class="soft">Nothing recorded yet.</p>'}${T.aeiou.form.some(f => p.brief[f[0]]) ? `<h3>The situation (AEIOU)</h3>${T.aeiou.form.filter(f => p.brief[f[0]]).map(f => `<p><b>${f[1]}.</b> ${e(p.brief[f[0]])}</p>`).join('')}` : ''}
-  <h2>What we learned</h2>${ul(p.people.map(x => `<b>${e(x.who)}.</b> ${x.quote ? '“' + e(x.quote) + '” ' : ''}${e(x.saw)}`))}<h3>Insights</h3>${ul(p.insights.map(x => e(T.insights.h(x)) + '.'))}<h3>Body and hand sizes</h3>${tb('body')}
+  <h2>What we learned</h2>${ul(p.people.map(x => `<b>${e(x.who)}.</b> ${x.quote ? '“' + e(x.quote) + '” ' : ''}${e(x.saw)}`))}<h3>Insights</h3>${ul(p.insights.map(x => e(T.insights.h(x)) + '.'))}<h3>Body and hand sizes</h3>${tb('body')}${T.brand.form.some(f => p.brief[f[0]]) || p.look.some(isBrand) ? `<h3>A brand to learn from</h3>${T.brand.form.filter(f => p.brief[f[0]]).map(f => `<p><b>${f[1]}</b> ${e(p.brief[f[0]])}</p>`).join('')}${T.look.brand.map(g => p.look.filter(x => x.group === g)).filter(l => l.length).map(l => `<p><b>${l[0].group}, in pictures</b></p>${ul(l.map(x => e(x.text) + (x.credit ? ` (From: ${e(x.credit)})` : '')))}${pics(l, x => x.text)}`).join('')}` : ''}
   <h2>What a good answer had to do</h2>${tb('crit')}
   <h2>Exploring</h2><p>${plural(p.ideas.length, 'sketch').replace('sketchs', 'sketches')}, narrowed to ${plural(c.length, 'concept')}.</p>${pics(p.ideas, x => x.title)}
   <h2>Choosing</h2>${c.length && p.crit.length ? `<div class="scroll"><table><thead><tr><th>Concept</th><th>Weighted score, out of 100</th></tr></thead><tbody>${[...c].sort((a, b) => score(p, b) - score(p, a)).map(x => `<tr><td>${e(x.title)}</td><td>${score(p, x)}${scored(p, x) ? '' : ' (not finished)'}</td></tr>`).join('')}</tbody></table></div>` : ''}${ch ? `<p style="margin-top:12px"><b>We chose ${e(ch.title)}.</b> ${e(p.why)}</p>` : '<p class="soft">No concept chosen yet.</p>'}
@@ -264,7 +271,7 @@ function field([k, l, ty = 'text', o, req], v, p) {
   if (ty === 'pic') return `<div><label for="${id}-file">${l}<small>Choose a file or take a photo. You can also paste a screenshot.${TP ? ` ${readers()} can see it. Leave out faces and private details.` : ''}</small><input id="${id}-file" type="file" data-pic accept="image/jpeg,image/png,image/webp"></label><input type="hidden" id="f-pic" name="pic" value="${e(v)}"><div class="prev" id="prev">${picture(v, 'Current picture')}</div><button type="button" id="nopic" class="text" data-act="nopic" ${picture(v, '') ? '' : 'hidden'}>Remove the picture</button></div>`;
   let c;
   if (ty === 'area') c = `<textarea ${a} maxlength="4000">${e(v)}</textarea>`;
-  else if (ty === 'select' || ty === 'phase') c = `<select ${a}>${(ty === 'phase' ? PN : k === 'weight' ? ['1', '2', '3', '4', '5'] : T.look.old.includes(v) ? [...o, v] : o).map(x => `<option ${x === (v || (ty === 'phase' ? '' : o[0])) ? 'selected' : ''}>${x}</option>`).join('')}</select>`;
+  else if (ty === 'select' || ty === 'phase') c = `<select ${a}>${(ty === 'phase' ? PN : k === 'weight' ? ['1', '2', '3', '4', '5'] : T.look.old.includes(v) ? [...o, v] : isBrand({ group: v }) ? T.look.brand : o).map(x => `<option ${x === (v || (ty === 'phase' ? '' : o[0])) ? 'selected' : ''}>${x}</option>`).join('')}</select>`;
   else if (ty === 'ref') { const l2 = k === 'idea' ? u.concepts(p) : p[o]; c = `<select ${a}>${opt('', l2.length ? 'Choose one' : 'Nothing to link yet')}${l2.map(x => opt(x.id, label(o, x))).join('')}</select>` }
   else if (ty === 'member') c = `<select ${a}>${opt('', 'Nobody yet')}${[...new Set([...p.team, ...(v ? [v] : [])])].map(x => opt(x, x)).join('')}</select>`;
   else if (ty === 'color') c = `<br><input ${a} type="color" value="${e(v || '#888888')}">`;
@@ -334,16 +341,17 @@ const thread = (k, id) => TP.comments.filter(c => c.kind === k && c.target === i
 function cbtn(k, id, txt = 'Comment') {
   if (!talks()) return ''; const l = thread(k, id), o = isOpen(l);
   return `<button id="ct-${k}-${e(id)}" class="talk ${o ? 'open' : ''} ${T[k] ? 'text' : ''}" data-act="talk" data-k="${k}" data-id="${e(id)}">${l.length ? plural(l.length, 'comment') + (o ? '' : ', done') : txt}</button>` }
+const toolOf = (k, id) => k === 'look' && isBrand(find(TP.look, id)) ? 'brand' : k;
 function about(k, id) {
   if (k === 'project') return 'The whole project'; if (k === 'phase') return find(PH, id)?.t + ' phase';
-  const x = find(TP[k] || [], id); return T[k].t + ': ' + (!x ? 'a card that was deleted' : T[k].h ? T[k].h(x, TP, u) : x.text) }
+  const x = find(TP[k] || [], id); return T[toolOf(k, id)].t + ': ' + (!x ? 'a card that was deleted' : T[k].h ? T[k].h(x, TP, u) : x.text) }
 const said = l => l.map(c => `<div class="said ${c.teacher ? 'teacher' : ''}"><small><b>${e(c.by)}</b>${c.teacher ? ' (instructor)' : ''}, ${new Date(c.at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</small><p>${e(c.body)}</p>${c.mine ? `<div><button class="text" data-act="cdrop" data-id="${e(c.id)}" aria-label="Delete your comment">Delete</button></div>` : ''}</div>`).join('');
 const doneBtn = (k, id, l) => `<button data-act="cdone" data-k="${k}" data-id="${e(id)}" data-v="${isOpen(l) ? 1 : ''}">${isOpen(l) ? 'Mark as done' : 'Open again'}</button>`;
 function comments() {
   const m = new Map(); for (const c of TP.comments) { const k = c.kind + '\n' + c.target; m.has(k) ? m.get(k).push(c) : m.set(k, [c]) }
   const l = [...m.values()].sort((a, b) => isOpen(b) - isOpen(a) || Date.parse(b.at(-1).at) - Date.parse(a.at(-1).at)), n = l.filter(isOpen).length;
   return `<section><div class="wrap"><div class="tool"><div><h1>Comments</h1><p>${n ? plural(n, 'open conversation') + '. Mark one as done when you have dealt with it.' : 'Nothing is waiting for an answer.'}</p></div>${cbtn('project', '', 'Comment on the project')}</div>
-  ${l.length ? `<div class="list">${l.map(x => { const { kind: k, target: id } = x[0]; return `<article class="card"><span class="tag ${isOpen(x) ? 'miss' : 'met'}">${isOpen(x) ? 'Open' : 'Done'}</span><h3>${e(about(k, id))}</h3><div class="thread">${said(x)}</div><div class="row"><button data-act="talk" data-k="${k}" data-id="${e(id)}">Reply</button>${doneBtn(k, id, x)}${k === 'phase' ? `<a href="#${e(id)}">Go to it</a>` : T[k] ? `<button class="text" data-act="tool" data-k="${k}">Go to it</button>` : ''}</div></article>` }).join('')}</div>` : '<div class="empty"><h3>No comments yet</h3><p>Use the Comment button on any card, phase or the project itself.</p></div>'}</div></section>` }
+  ${l.length ? `<div class="list">${l.map(x => { const { kind: k, target: id } = x[0]; return `<article class="card"><span class="tag ${isOpen(x) ? 'miss' : 'met'}">${isOpen(x) ? 'Open' : 'Done'}</span><h3>${e(about(k, id))}</h3><div class="thread">${said(x)}</div><div class="row"><button data-act="talk" data-k="${k}" data-id="${e(id)}">Reply</button>${doneBtn(k, id, x)}${k === 'phase' ? `<a href="#${e(id)}">Go to it</a>` : T[k] ? `<button class="text" data-act="tool" data-k="${toolOf(k, id)}">Go to it</button>` : ''}</div></article>` }).join('')}</div>` : '<div class="empty"><h3>No comments yet</h3><p>Use the Comment button on any card, phase or the project itself.</p></div>'}</div></section>` }
 let talking = null;
 const talkBox = () => { const { k, id } = talking, l = thread(k, id); return `${said(l) || '<p class="soft">No comments yet.</p>'}${l.length ? `<div>${doneBtn(k, id, l)}</div>` : ''}` };
 const readers = () => TP.personal ? (TP.ro ? e(TP.tname) : TP.instructor ? 'You and ' + e(TP.instructor) : 'Only you') : `The whole team${TP.instructor ? ' and ' + (TP.ro ? 'you' : e(TP.instructor)) : ''}`;
@@ -611,8 +619,8 @@ async function docx(phases, p) {
   let body = '';
   for (const h of phases) {
     body += wt(h.t, 'Heading1');
-    for (const k of h.tools) { const t = T[k], l = t.f ? sorted(k, p) : []; body += wt(t.t, 'Heading2');
-      if (t.form) { body += t.form.map(f => wl(f[1], p.brief[f[0]] || 'Not written yet')).join(''); continue }
+    for (const k of h.tools) { const t = T[k], l = k === 'look' ? p.look.filter(x => !isBrand(x)) : t.f ? sorted(k, p) : []; body += wt(t.t, 'Heading2');
+      if (t.form) { body += t.form.map(f => wl(f[1], p.brief[f[0]] || 'Not written yet')).join(''); if (k === 'brand') for (const g of T.look.brand) { const q = p.look.filter(x => x.group === g); if (q.length) body += wt(g, 'Heading3'); for (const x of q) body += wt('• ' + x.text + (x.credit ? ' (From: ' + x.credit + ')' : '')) + await pic(x.pic, x.text, 2) } continue }
       if (k === 'dfm') { body += u.groups(p).map(list).join(''); continue }
       if (k === 'hand') { body += list(HAND[0]); continue }
       if (k === 'matrix') { const c = u.concepts(p), ch = find(p.ideas, p.chosen); body += c.length && p.crit.length ? tab([['Criterion', 2.4], ['Weight', .8], ...c.map(x => [x.title, Math.max(1, 6 / c.length)])], [...p.crit.map(r => [r.name, r.weight, ...c.map(x => p.scores[r.id + '|' + x.id] || '')]), ['Weighted score, out of 100', '', ...c.map(x => score(p, x) + (scored(p, x) ? '' : ' (not finished)'))]], h.c) + (ch ? wl('Chosen', ch.title + '. ' + p.why) : wt('No concept chosen yet.')) : wt('Needs at least one concept and one criterion.'); continue }
