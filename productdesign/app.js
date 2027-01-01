@@ -119,9 +119,10 @@ function adopt(o) { if (!o || !Array.isArray(o.projects) || !o.projects.length) 
   // A demonstration project saved before AEIOU was added gets its AEIOU notes.
   const p = clean(o), c = p.sample && T.aeiou.form.every(([k]) => o.brief?.[k] === undefined) && DEMOS.find(x => x[1] === p.name);
   if (c) { const b = c[4](day).brief; for (const [k] of T.aeiou.form) p.brief[k] = b[k] }
-  // One saved before Brand emulation became cards gets its card. The old boxes are emptied only if nobody changed them.
+  // One saved before Brand emulation asked for three brands gets all three. The old boxes are emptied only if nobody changed them.
   const was = T.brand.old.map(([k]) => p.brief[k]).join('') + p.look.filter(x => / brand$/.test(x.group)).map(x => x.text).join('');
-  const m = p.sample && (o.brief?.brandname === undefined || [997, 1029, 1081].includes(was.length)) && DEMOS.find(x => x[1] === p.name);
+  const bs = p.look.filter(isBrand), single = bs.length === 1 && bs[0].group === 'Brand' && [415, 356, 362].includes((bs[0].text + bs[0].use).length);
+  const m = p.sample && (single || o.brief?.brandname === undefined || [997, 1029, 1081].includes(was.length)) && DEMOS.find(x => x[1] === p.name);
   if (m) { for (const [k] of T.brand.old) p.brief[k] = ''; p.look = [...p.look.filter(x => !isBrand(x)), ...clean(m[4](day)).look.filter(isBrand)] }
   // Texture replaced Avoid on the mood board. The demonstration note is swapped, and notes people wrote themselves are kept.
   const n = p.sample && p.look.find(x => x.group === 'Avoid' && /^(Fake leaves, garden|Red crosses, warning|Hospital beige, and)/.test(x.text)), d = n && DEMOS.find(x => x[1] === p.name);
@@ -190,7 +191,7 @@ const VIEW = {
   aeiou: p => VIEW.brief(p, T.aeiou),
   brand(p) { const t = T.brand, l = p.look.filter(x => x.group === 'Brand'), was = t.old.filter(([k]) => p.brief[k]), notes = p.look.filter(x => / brand$/.test(x.group));
     return head(t) + `<div class="row"><button id="add-brand" class="go" data-act="add" data-k="look" data-g="Brand">Add a brand</button></div></div>`
-    + (l.length ? `<div class="list">${l.map(x => `<div class="card">${picBtn(x.pic, x.credit)}<h3>${e(x.credit)}</h3><dl>${t.b(x).filter(b => b[1]).map(b => `<div><dt>${b[0]}</dt><dd>${e(b[1])}</dd></div>`).join('')}</dl>${foot('look', x).replace('Edit reference', 'Edit brand')}</div>`).join('')}</div>` : `<div class="empty"><h3>No brands yet</h3><p>Pick one from outside your product category. You will copy less and learn more.</p></div>`)
+    + (l.length ? `<div class="list">${l.map(x => `<div class="card">${picBtn(x.pic, x.credit)}<h3>${e(x.credit)}</h3><dl>${t.b(x).filter(b => b[1]).map(b => `<div><dt>${b[0]}</dt><dd>${e(b[1])}</dd></div>`).join('')}</dl>${foot('look', x).replace('Edit reference', 'Edit brand')}</div>`).join('')}</div>` : `<div class="empty"><h3>No brands yet</h3><p>Add three. Think about what each brand stands for and how it makes people feel, not what it sells.</p></div>`)
     + (was.length || notes.length ? `<div id="oldbrand" style="margin-top:32px;--c:${PH[1].c}"><h3>Earlier notes</h3><p class="soft">Written before this page was simplified. Copy anything you want to keep into a brand.</p>${was.map(([k, q]) => `<p style="margin-top:10px"><b>${q}</b> ${e(p.brief[k])}</p>`).join('')}${notes.map(x => note('look', x)).join('')}</div>` : '') },
   matrix(p) {
     const c = u.concepts(p), t = T.matrix;

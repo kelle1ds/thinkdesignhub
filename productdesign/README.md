@@ -9,7 +9,7 @@ A web app that walks product design and industrial design students through a pro
 | Phase | Tools | Bring to the review |
 |---|---|---|
 | Brief | Design brief, AEIOU, schedule | A one-page brief, AEIOU notes and a dated schedule |
-| Research | User observations, product map, body and hand sizes, brand emulation | Photos, a product map, a size sheet and a brand study |
+| Research | User observations, product map, brand emulation, body and hand sizes | Photos, a product map, three brand studies and a size sheet |
 | Define | Insights, weighted design criteria, mood board (built from notes or uploaded) | Insights, a specification and a mood board |
 | Ideate | Sketch wall with voting, idea mixer (morphological chart) | A wall of sketches and three or more concepts |
 | Develop | Concept scoring, models, user tests, critique notes, going back | A chosen concept, proven by models and tests |
