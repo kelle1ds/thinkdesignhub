@@ -9,7 +9,7 @@ const day = (n = 0) => { const d = new Date(); d.setDate(d.getDate() + n); retur
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 const find = (l, id) => l.find(x => x.id === id);
 const LISTS = Object.keys(T).filter(k => T[k].f);
-const BOXES = [...T.brief.form, ...T.aeiou.form, ...T.brand.form];   // AEIOU and brand answers are saved with the brief
+const BOXES = [...T.brief.form, ...T.aeiou.form, ...T.brand.old];   // AEIOU and early brand answers are saved with the brief
 
 /* Shared helpers, also passed to the functions in content.js */
 const u = {
@@ -114,14 +114,15 @@ function clean(o) {
     if (k === 'ideas') r.votes = [...new Set(a(x.votes))];
     return r });
   return p }
-const isBrand = x => T.look.brand.includes(x?.group);   // picture notes that belong to Brand emulation, not to the mood board
+const isBrand = x => T.look.brand.includes(x?.group);   // cards that belong to Brand emulation, not to the mood board
 function adopt(o) { if (!o || !Array.isArray(o.projects) || !o.projects.length) return false; db = { cur: String(o.cur || ''), me: String(o.me || ''), projects: o.projects.map(o => {
   // A demonstration project saved before AEIOU was added gets its AEIOU notes.
   const p = clean(o), c = p.sample && T.aeiou.form.every(([k]) => o.brief?.[k] === undefined) && DEMOS.find(x => x[1] === p.name);
   if (c) { const b = c[4](day).brief; for (const [k] of T.aeiou.form) p.brief[k] = b[k] }
-  // One saved before Brand emulation was added gets that too.
-  const m = p.sample && T.brand.form.every(([k]) => o.brief?.[k] === undefined) && DEMOS.find(x => x[1] === p.name);
-  if (m) { const b = clean(m[4](day)); for (const [k] of T.brand.form) p.brief[k] = b.brief[k]; p.look.push(...b.look.filter(isBrand)) }
+  // One saved before Brand emulation became cards gets its card. The old boxes are emptied only if nobody changed them.
+  const was = T.brand.old.map(([k]) => p.brief[k]).join('') + p.look.filter(x => / brand$/.test(x.group)).map(x => x.text).join('');
+  const m = p.sample && (o.brief?.brandname === undefined || [997, 1029, 1081].includes(was.length)) && DEMOS.find(x => x[1] === p.name);
+  if (m) { for (const [k] of T.brand.old) p.brief[k] = ''; p.look = [...p.look.filter(x => !isBrand(x)), ...clean(m[4](day)).look.filter(isBrand)] }
   // Texture replaced Avoid on the mood board. The demonstration note is swapped, and notes people wrote themselves are kept.
   const n = p.sample && p.look.find(x => x.group === 'Avoid' && /^(Fake leaves, garden|Red crosses, warning|Hospital beige, and)/.test(x.text)), d = n && DEMOS.find(x => x[1] === p.name);
   if (d) Object.assign(n, { group: 'Texture', text: d[4](day).look.find(x => x.group === 'Texture').text });
@@ -187,9 +188,10 @@ const head = t => `<div class="tool"><div><h2>${t.t}</h2><p>${t.d}</p></div>`;
 const VIEW = {
   brief: (p, t = T.brief) => head(t) + `</div><div class="brief">${t.form.map(([k, l, h]) => `<label for="br-${k}">${l}<small>${h}</small><textarea id="br-${k}" data-set="brief.${k}" maxlength="4000">${e(p.brief[k])}</textarea></label>`).join('')}</div>`,
   aeiou: p => VIEW.brief(p, T.aeiou),
-  brand(p) { const t = T.brand, l = p.look.filter(isBrand), say = ['What you can see: shape, color, lettering, packaging.', 'What yours could look like or say. Sketches are fine.'];
-    return VIEW.brief(p, t).replace('<div class="brief">', `<details ${l.length || p.brief.brandname ? '' : 'open'}><summary>How to use this tool</summary><ol>${t.how.map(h => `<li>${h}</li>`).join('')}</ol></details><h3 style="margin-bottom:12px">In words</h3><div class="brief">`)
-    + `<h3 style="margin-top:32px">In pictures</h3><p style="margin:6px 0 16px">Add photos, screenshots or sketches side by side, with a note on what each one shows.</p><div class="board" style="--c:${PH[1].c};grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))">${T.look.brand.map((g, i) => `<div><h3>${g}</h3><p class="soft">${say[i]}</p>${l.filter(x => x.group === g).map(x => note('look', x)).join('')}<button id="add-brand-${i}" data-act="add" data-k="look" data-g="${g}">Add to ${g}</button></div>`).join('')}</div>` },
+  brand(p) { const t = T.brand, l = p.look.filter(x => x.group === 'Brand'), was = t.old.filter(([k]) => p.brief[k]), notes = p.look.filter(x => / brand$/.test(x.group));
+    return head(t) + `<div class="row"><button id="add-brand" class="go" data-act="add" data-k="look" data-g="Brand">Add a brand</button></div></div>`
+    + (l.length ? `<div class="list">${l.map(x => `<div class="card">${picBtn(x.pic, x.credit)}<h3>${e(x.credit)}</h3><dl>${t.b(x).filter(b => b[1]).map(b => `<div><dt>${b[0]}</dt><dd>${e(b[1])}</dd></div>`).join('')}</dl>${foot('look', x).replace('Edit reference', 'Edit brand')}</div>`).join('')}</div>` : `<div class="empty"><h3>No brands yet</h3><p>Pick one from outside your product category. You will copy less and learn more.</p></div>`)
+    + (was.length || notes.length ? `<div id="oldbrand" style="margin-top:32px;--c:${PH[1].c}"><h3>Earlier notes</h3><p class="soft">Written before this page was simplified. Copy anything you want to keep into a brand.</p>${was.map(([k, q]) => `<p style="margin-top:10px"><b>${q}</b> ${e(p.brief[k])}</p>`).join('')}${notes.map(x => note('look', x)).join('')}</div>` : '') },
   matrix(p) {
     const c = u.concepts(p), t = T.matrix;
     if (c.length < 2 || !p.crit.length) return head(t) + `</div><div class="empty"><h3>You need two concepts and a criterion first</h3><p>You have ${plural(c.length, 'concept')} and ${p.crit.length} criteria. Edit a sketch and set its stage to “Concept” to bring it here.</p>${goBtn('ideas', 'Open the sketch wall', 'go')} ${goBtn('crit', 'Open design criteria')}</div>`;
@@ -240,7 +242,7 @@ function caseStudy(p) {
   const final = p.boards.find(x => x.kind === 'Hero image' && picture(x.pic, ''));
   return `<h1>${e(p.name)}</h1><p style="margin-top:12px">${e(p.team.join(', '))}</p>${final ? `<div class="pics" style="grid-template-columns:minmax(0,1fr)"><figure>${picture(final.pic, p.name).replace('<svg', '<svg style="height:320px"').replace('<img', '<img style="height:auto;max-height:520px"')}</figure></div>` : ''}
   <h2>The brief</h2>${T.brief.form.filter(f => p.brief[f[0]]).map(f => `<p><b>${f[1]}</b> ${e(p.brief[f[0]])}</p>`).join('') || '<p class="soft">Nothing recorded yet.</p>'}${T.aeiou.form.some(f => p.brief[f[0]]) ? `<h3>The situation (AEIOU)</h3>${T.aeiou.form.filter(f => p.brief[f[0]]).map(f => `<p><b>${f[1]}.</b> ${e(p.brief[f[0]])}</p>`).join('')}` : ''}
-  <h2>What we learned</h2>${ul(p.people.map(x => `<b>${e(x.who)}.</b> ${x.quote ? '“' + e(x.quote) + '” ' : ''}${e(x.saw)}`))}<h3>Insights</h3>${ul(p.insights.map(x => e(T.insights.h(x)) + '.'))}<h3>Body and hand sizes</h3>${tb('body')}${T.brand.form.some(f => p.brief[f[0]]) || p.look.some(isBrand) ? `<h3>A brand to learn from</h3>${T.brand.form.filter(f => p.brief[f[0]]).map(f => `<p><b>${f[1]}</b> ${e(p.brief[f[0]])}</p>`).join('')}${T.look.brand.map(g => p.look.filter(x => x.group === g)).filter(l => l.length).map(l => `<p><b>${l[0].group}, in pictures</b></p>${ul(l.map(x => e(x.text) + (x.credit ? ` (From: ${e(x.credit)})` : '')))}${pics(l, x => x.text)}`).join('')}` : ''}
+  <h2>What we learned</h2>${ul(p.people.map(x => `<b>${e(x.who)}.</b> ${x.quote ? '“' + e(x.quote) + '” ' : ''}${e(x.saw)}`))}<h3>Insights</h3>${ul(p.insights.map(x => e(T.insights.h(x)) + '.'))}<h3>Body and hand sizes</h3>${tb('body')}${p.look.some(x => x.group === 'Brand') ? `<h3>Brands to learn from</h3>${p.look.filter(x => x.group === 'Brand').map(x => `<p><b>${e(x.credit)}.</b> ${e(x.text)}</p>${x.use ? `<p><b>How we could emulate it.</b> ${e(x.use)}</p>` : ''}${pics([x], x => x.credit)}`).join('')}` : ''}
   <h2>What a good answer had to do</h2>${tb('crit')}
   <h2>Exploring</h2><p>${plural(p.ideas.length, 'sketch').replace('sketchs', 'sketches')}, narrowed to ${plural(c.length, 'concept')}.</p>${pics(p.ideas, x => x.title)}
   <h2>Choosing</h2>${c.length && p.crit.length ? `<div class="scroll"><table><thead><tr><th>Concept</th><th>Weighted score, out of 100</th></tr></thead><tbody>${[...c].sort((a, b) => score(p, b) - score(p, a)).map(x => `<tr><td>${e(x.title)}</td><td>${score(p, x)}${scored(p, x) ? '' : ' (not finished)'}</td></tr>`).join('')}</tbody></table></div>` : ''}${ch ? `<p style="margin-top:12px"><b>We chose ${e(ch.title)}.</b> ${e(p.why)}</p>` : '<p class="soft">No concept chosen yet.</p>'}
@@ -268,10 +270,10 @@ const label = (k, x) => T[k].h(x, cur(), u);
 function field([k, l, ty = 'text', o, req], v, p) {
   const id = 'f-' + k, a = `id="${id}" name="${k}" ${req ? 'required' : ''}`, hint = typeof o === 'string' && !['ref', 'refs'].includes(ty) && o ? `<small>${o}</small>` : '', opt = (val, txt) => `<option value="${e(val)}" ${val === v ? 'selected' : ''}>${e(txt)}</option>`;
   if (ty === 'refs') { const l2 = p[o]; return `<fieldset><legend>${l}</legend>${l2.length ? l2.map((x, i) => `<label><input type="checkbox" id="${id}-${i}" name="${k}" value="${e(x.id)}" ${(v || []).includes(x.id) ? 'checked' : ''}><span>${e(label(o, x))}</span></label>`).join('') : `<p class="soft">Nothing to link yet. Add entries under ${T[o].t} first.</p>`}</fieldset>` }
-  if (ty === 'pic') return `<div><label for="${id}-file">${l}<small>Choose a file or take a photo. You can also paste a screenshot.${TP ? ` ${readers()} can see it. Leave out faces and private details.` : ''}</small><input id="${id}-file" type="file" data-pic accept="image/jpeg,image/png,image/webp"></label><input type="hidden" id="f-pic" name="pic" value="${e(v)}"><div class="prev" id="prev">${picture(v, 'Current picture')}</div><button type="button" id="nopic" class="text" data-act="nopic" ${picture(v, '') ? '' : 'hidden'}>Remove the picture</button></div>`;
+  if (ty === 'pic') return `<div><label for="${id}-file" ${l === 'Upload an image' ? 'class="uplink"' : ''}><span>${l}</span><small>Choose a file or take a photo. You can also paste a screenshot.${TP ? ` ${readers()} can see it. Leave out faces and private details.` : ''}</small><input id="${id}-file" type="file" data-pic accept="image/jpeg,image/png,image/webp"></label><input type="hidden" id="f-pic" name="pic" value="${e(v)}"><div class="prev" id="prev">${picture(v, 'Current picture')}</div><button type="button" id="nopic" class="text" data-act="nopic" ${picture(v, '') ? '' : 'hidden'}>Remove the picture</button></div>`;
   let c;
   if (ty === 'area') c = `<textarea ${a} maxlength="4000">${e(v)}</textarea>`;
-  else if (ty === 'select' || ty === 'phase') c = `<select ${a}>${(ty === 'phase' ? PN : k === 'weight' ? ['1', '2', '3', '4', '5'] : T.look.old.includes(v) ? [...o, v] : isBrand({ group: v }) ? T.look.brand : o).map(x => `<option ${x === (v || (ty === 'phase' ? '' : o[0])) ? 'selected' : ''}>${x}</option>`).join('')}</select>`;
+  else if (ty === 'select' || ty === 'phase') c = `<select ${a}>${(ty === 'phase' ? PN : k === 'weight' ? ['1', '2', '3', '4', '5'] : T.look.old.includes(v) ? [...o, v] : isBrand({ group: v }) ? T.look.brand.slice(1) : o).map(x => `<option ${x === (v || (ty === 'phase' ? '' : o[0])) ? 'selected' : ''}>${x}</option>`).join('')}</select>`;
   else if (ty === 'ref') { const l2 = k === 'idea' ? u.concepts(p) : p[o]; c = `<select ${a}>${opt('', l2.length ? 'Choose one' : 'Nothing to link yet')}${l2.map(x => opt(x.id, label(o, x))).join('')}</select>` }
   else if (ty === 'member') c = `<select ${a}>${opt('', 'Nobody yet')}${[...new Set([...p.team, ...(v ? [v] : [])])].map(x => opt(x, x)).join('')}</select>`;
   else if (ty === 'color') c = `<br><input ${a} type="color" value="${e(v || '#888888')}">`;
@@ -281,14 +283,15 @@ function field([k, l, ty = 'text', o, req], v, p) {
   return `<label for="${id}">${l}${hint}${c}</label>` }
 const PF = [['name', 'Project name', 'text', '', 1], ['team', 'Team members', 'area', 'One name per line. First names are enough.', 1]];
 const SF = [['from', 'Project starts', 'date', '', 1], ['to', 'Final review', 'date', '', 1]];
-const fieldsOf = f => f.k ? T[f.k].f : f.sched ? SF : f.tid || f.id && f.id === TP?.id ? PF.slice(0, 1) : PF;   // an online project's team comes from its members
+const fieldsOf = f => f.brand ? T.brand.fields : f.k === 'look' ? T.look.f.filter(a => a[0] !== 'use') : f.k ? T[f.k].f : f.sched ? SF : f.tid || f.id && f.id === TP?.id ? PF.slice(0, 1) : PF;   // an online project's team comes from its members
 const projOf = id => TP?.id === id ? TP : find(db.projects, id);
 function openForm(f, v, msg) {
   const p = cur(), x = f.id && (f.k ? find(p[f.k], f.id) : projOf(f.id)); if (f.id && !x && !v) return;
   if (TP && f.k && f.id) f.base = x ? JSON.stringify(dataOf(f.k, x)) : '';
   v = v || (x ? (f.k ? x : { ...x, team: x.team.join('\n') }) : { ...(f.k && T[f.k].f.some(a => a[0] === 'date') ? { date: day() } : {}), ...(f.sched ? { from: day(), to: day(98) } : {}), group: f.g, phase: f.k === 'loops' ? '' : PH.find(h => h.id === route())?.t });
-  show(`<form id="form"><h2 id="dt">${f.k ? (x ? 'Edit ' : 'New ') + T[f.k].one : f.sched ? 'Fill in a schedule' : x ? 'Project details' : f.tid && !C.team(f.tid)?.personal ? 'New project for ' + e(C.team(f.tid)?.name) : 'New project'}</h2>${f.sched ? '<p class="soft">Adds seven milestones, one for each phase, with more time where projects usually need it. You can edit them all afterward.</p>' : ''}${fieldsOf(f).map(a => field(a, v[a[0]], p)).join('')}<p id="ferr" class="gap" role="alert" ${msg ? '' : 'hidden'}>${e(msg)}</p><div class="row"><button class="go">${f.sched ? 'Add milestones' : 'Save'}</button><button type="button" data-act="close">Cancel</button>${x && f.k ? '<button type="button" class="text push" data-act="del">Delete</button>' : ''}</div></form>`); form = f; busy = false }
-function values() { const o = {}, d = new FormData($('form')); for (const [k, , ty] of fieldsOf(form)) o[k] = ty === 'refs' ? d.getAll(k) : String(d.get(k) ?? '').trim(); return o }
+  f.brand = f.k === 'look' && v.group === 'Brand';
+  show(`<form id="form"><h2 id="dt">${f.brand ? (x ? 'Edit brand' : 'Add a brand') : f.k ? (x ? 'Edit ' : 'New ') + T[f.k].one : f.sched ? 'Fill in a schedule' : x ? 'Project details' : f.tid && !C.team(f.tid)?.personal ? 'New project for ' + e(C.team(f.tid)?.name) : 'New project'}</h2>${f.brand ? `<p class="soft">${T.brand.say}</p>` : f.sched ? '<p class="soft">Adds seven milestones, one for each phase, with more time where projects usually need it. You can edit them all afterward.</p>' : ''}${fieldsOf(f).map(a => field(a, v[a[0]], p)).join('')}<p id="ferr" class="gap" role="alert" ${msg ? '' : 'hidden'}>${e(msg)}</p><div class="row"><button class="go">${f.sched ? 'Add milestones' : 'Save'}</button><button type="button" data-act="close">Cancel</button>${x && f.k ? '<button type="button" class="text push" data-act="del">Delete</button>' : ''}</div></form>`); form = f; busy = false }
+function values() { const o = {}, d = new FormData($('form')); for (const [k, , ty] of fieldsOf(form)) o[k] = ty === 'refs' ? d.getAll(k) : String(d.get(k) ?? '').trim(); if (form.brand) o.group = 'Brand'; return o }
 const SHARE = [['Brief agreed', 5], ['Research wall and product map', 15], ['Insights, criteria and mood board', 10], ['Sketch review with three or more concepts', 20], ['Models and tests of the chosen concept', 25], ['Final CAD, CMF sheet and parts list', 15], ['Boards, final model and files', 10]];
 document.addEventListener('submit', ev => {
   ev.preventDefault(); for (const b of ev.target.querySelectorAll('[data-act=showpw]')) showPw(b, false); if (SUBMIT[ev.target.id]) return act(ev.target, SUBMIT[ev.target.id]); if (ev.target.id !== 'form' || !form) return;
@@ -344,7 +347,7 @@ function cbtn(k, id, txt = 'Comment') {
 const toolOf = (k, id) => k === 'look' && isBrand(find(TP.look, id)) ? 'brand' : k;
 function about(k, id) {
   if (k === 'project') return 'The whole project'; if (k === 'phase') return find(PH, id)?.t + ' phase';
-  const x = find(TP[k] || [], id); return T[toolOf(k, id)].t + ': ' + (!x ? 'a card that was deleted' : T[k].h ? T[k].h(x, TP, u) : x.text) }
+  const x = find(TP[k] || [], id); return T[toolOf(k, id)].t + ': ' + (!x ? 'a card that was deleted' : x.group === 'Brand' ? x.credit : T[k].h ? T[k].h(x, TP, u) : x.text) }
 const said = l => l.map(c => `<div class="said ${c.teacher ? 'teacher' : ''}"><small><b>${e(c.by)}</b>${c.teacher ? ' (instructor)' : ''}, ${new Date(c.at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</small><p>${e(c.body)}</p>${c.mine ? `<div><button class="text" data-act="cdrop" data-id="${e(c.id)}" aria-label="Delete your comment">Delete</button></div>` : ''}</div>`).join('');
 const doneBtn = (k, id, l) => `<button data-act="cdone" data-k="${k}" data-id="${e(id)}" data-v="${isOpen(l) ? 1 : ''}">${isOpen(l) ? 'Mark as done' : 'Open again'}</button>`;
 function comments() {
@@ -620,7 +623,8 @@ async function docx(phases, p) {
   for (const h of phases) {
     body += wt(h.t, 'Heading1');
     for (const k of h.tools) { const t = T[k], l = k === 'look' ? p.look.filter(x => !isBrand(x)) : t.f ? sorted(k, p) : []; body += wt(t.t, 'Heading2');
-      if (t.form) { body += t.form.map(f => wl(f[1], p.brief[f[0]] || 'Not written yet')).join(''); if (k === 'brand') for (const g of T.look.brand) { const q = p.look.filter(x => x.group === g); if (q.length) body += wt(g, 'Heading3'); for (const x of q) body += wt('• ' + x.text + (x.credit ? ' (From: ' + x.credit + ')' : '')) + await pic(x.pic, x.text, 2) } continue }
+      if (k === 'brand') { const q = p.look.filter(x => x.group === 'Brand'); if (!q.length) body += wt('Nothing recorded yet.'); for (const x of q) body += wt(x.credit, 'Heading3') + await pic(x.pic, x.credit) + t.b(x).filter(b => b[1]).map(b => wl(...b)).join(''); continue }
+      if (t.form) { body += t.form.map(f => wl(f[1], p.brief[f[0]] || 'Not written yet')).join(''); continue }
       if (k === 'dfm') { body += u.groups(p).map(list).join(''); continue }
       if (k === 'hand') { body += list(HAND[0]); continue }
       if (k === 'matrix') { const c = u.concepts(p), ch = find(p.ideas, p.chosen); body += c.length && p.crit.length ? tab([['Criterion', 2.4], ['Weight', .8], ...c.map(x => [x.title, Math.max(1, 6 / c.length)])], [...p.crit.map(r => [r.name, r.weight, ...c.map(x => p.scores[r.id + '|' + x.id] || '')]), ['Weighted score, out of 100', '', ...c.map(x => score(p, x) + (scored(p, x) ? '' : ' (not finished)'))]], h.c) + (ch ? wl('Chosen', ch.title + '. ' + p.why) : wt('No concept chosen yet.')) : wt('Needs at least one concept and one criterion.'); continue }

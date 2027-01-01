@@ -113,6 +113,7 @@ dialog{width:min(640px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overfl
 dialog.wide img,dialog.wide svg{display:block;width:100%;max-height:72dvh;object-fit:contain;background:var(--paper)}
 dialog::backdrop{background:#0c0b09b0}dialog form,.stackd{display:grid;gap:15px}dialog label,legend{font-weight:600}dialog label small{display:block;font-weight:400}dialog label>input,dialog label>select,dialog label>textarea{margin-top:5px;font-weight:400}
 fieldset{border:1.5px solid var(--line);border-radius:4px;padding:8px 14px;margin:0;max-height:210px;overflow:auto}
+.uplink{position:relative;display:block;width:fit-content;cursor:pointer}.uplink span{text-decoration:underline;text-underline-offset:3px;font-weight:600}.uplink input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}.uplink:focus-within span{outline:3px solid var(--red);outline-offset:3px}
 .prev img,.prev svg{display:block;max-width:100%;max-height:200px;margin-top:8px;background:var(--paper)}
 .ask{padding-left:20px;margin:0;display:grid;gap:8px}.proj{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-bottom:1.5px solid var(--line);padding-block:8px}.proj b{flex:1 1 180px;overflow-wrap:anywhere}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));translate:-50% 0;z-index:9;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 24px);background:var(--ink);color:var(--bg);padding:6px 8px 6px 18px;border-radius:4px;min-height:52px}#toast button{background:none;border-color:var(--bg);color:var(--bg)}
